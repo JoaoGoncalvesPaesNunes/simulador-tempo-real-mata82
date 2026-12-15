@@ -1,0 +1,49 @@
+COMO RODAR O PROJETO
+
+Na pasta original do projeto, o ambiente virtual (.venv) e as bibliotecas
+já foram preparados. Para usar normalmente, não é necessário reinstalá-los.
+Se você acabou de clonar ou baixar o projeto do GitHub, execute instalar.bat
+uma vez antes de seguir este guia, pois a pasta .venv não vem no repositório.
+
+1. ABRIR PELO EXPLORADOR DE ARQUIVOS
+
+Abra a pasta do projeto e dê dois cliques no arquivo executar.bat.
+Mantenha a janela do terminal aberta enquanto estiver usando o simulador.
+
+O Streamlit normalmente abre o navegador automaticamente. Se isso não
+acontecer, abra o endereço mostrado no terminal, geralmente:
+
+http://localhost:8501
+
+2. ABRIR PELO VISUAL STUDIO CODE
+
+Abra a pasta do projeto no VS Code e escolha Terminal > Novo Terminal.
+Com o terminal na pasta do projeto, execute:
+
+.\executar.bat
+
+Esse comando usa automaticamente o Python da pasta .venv. Não é necessário
+ativar o ambiente virtual antes.
+
+Se preferir iniciar diretamente pelo Python do projeto, use:
+
+.\.venv\Scripts\python.exe -m streamlit run app.py
+
+3. USAR O SIMULADOR
+
+Na página aberta, edite as tarefas ou carregue um cenário predefinido.
+Confira o algoritmo, a quantidade de processadores e o horizonte.
+Clique em "Executar simulação" para ver o resultado ou em
+"Comparar algoritmos" para comparar RM, EDF e DM.
+
+4. ENCERRAR
+
+Volte ao terminal e pressione Ctrl+C. Se aparecer uma pergunta para
+finalizar o arquivo em lotes, confirme com S e Enter.
+Fechar apenas a aba do navegador não encerra o servidor.
+
+SE APARECER UM ERRO DE AMBIENTE OU BIBLIOTECA AUSENTE
+
+Se a pasta .venv tiver sido removida ou o projeto estiver em outro computador,
+pode ser necessário preparar o ambiente. Nesse caso, consulte a seção de
+instalação do README.md. Para o uso normal nesta pasta, comece por executar.bat.

@@ -1,0 +1,10 @@
+{
+  "name": "Escalonamento básico",
+  "description": "Baixa utilização; demonstra liberações, conclusões e ociosidade.",
+  "recommended": {"algorithm": "rm", "processors": 1, "duration": 12},
+  "tasks": [
+    {"task_id": "T1", "wcet": 1, "period": 4, "deadline": 4, "offset": 0},
+    {"task_id": "T2", "wcet": 1, "period": 6, "deadline": 6, "offset": 0},
+    {"task_id": "T3", "wcet": 1, "period": 12, "deadline": 12, "offset": 0}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Preempção e retomada",
+  "description": "A chega em t=2 e interrompe B; B retoma em t=3.",
+  "recommended": {"algorithm": "rm", "processors": 1, "duration": 8},
+  "tasks": [
+    {"task_id": "A", "wcet": 1, "period": 4, "deadline": 4, "offset": 2},
+    {"task_id": "B", "wcet": 5, "period": 20, "deadline": 20, "offset": 0}
+  ]
+}

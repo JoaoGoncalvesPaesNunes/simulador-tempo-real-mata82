@@ -1,0 +1,10 @@
+{
+  "name": "Migração após preempção",
+  "description": "H interrompe B na CPU2; B retoma na CPU1 quando A termina em t=3.",
+  "recommended": {"algorithm": "rm", "processors": 2, "duration": 8},
+  "tasks": [
+    {"task_id": "A", "wcet": 3, "period": 20, "deadline": 20, "offset": 0},
+    {"task_id": "B", "wcet": 5, "period": 30, "deadline": 30, "offset": 0},
+    {"task_id": "H", "wcet": 4, "period": 10, "deadline": 10, "offset": 2}
+  ]
+}

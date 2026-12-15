@@ -1,0 +1,151 @@
+# Simulador de eventos discretos para sistemas em tempo real
+
+Projeto acadêmico da disciplina **MATA82 — Sistemas em Tempo Real, Universidade Federal da Bahia (UFBA)**. Recebe tarefas periódicas, gera suas instâncias e mostra o escalonamento preemptivo global em um ou mais processadores idênticos, usando **Rate Monotonic (RM)**, **Earliest Deadline First (EDF)** e **Deadline Monotonic (DM)**.
+
+**Integrante 1:** [preencher]  
+**Integrante 2:** [preencher]  
+**Professor(a):** [preencher]
+
+## Enunciado original
+
+> Trabalho em dupla:
+>
+> Desenvolver (na linguagem de escolha de vocês) um simulador de eventos discretos que recebe em entrada um conjunto de tarefas de tempo real e gera o escalonamento destas tarefas em um ou mais processadores.
+>
+> Devem usar pelo menos dois algoritmos da escolha de vocês. A implementação deverá incrementar o tempo de evento em evento, ou seja não 'parando' em instante sem evento.
+
+O objetivo é experimentar escalonamentos, compreender preempções e migrações, identificar perdas de deadline e comparar políticas usando os mesmos dados. A execução é local; não exige máquina virtual, Docker, WSL ou serviços pagos.
+
+## Instalação no Windows
+
+Se você está usando a pasta original com o ambiente já preparado, siga o [guia rápido COMO_RODAR.txt](COMO_RODAR.txt) para abrir o simulador. Ao clonar ou baixar o projeto do GitHub, prepare o ambiente uma vez com as instruções abaixo: a pasta `.venv` é local e não acompanha o repositório.
+
+Requisitos: Python 3.11 ou superior, `pip` e um navegador. O Python deve estar disponível como `python` ou pelo inicializador `py`. O Visual Studio Code é opcional.
+
+Na pasta do projeto, execute:
+
+```bat
+instalar.bat
+executar.bat
+```
+
+O instalador cria `.venv` e instala [requirements.txt](requirements.txt). O executável inicia o Streamlit usando o Python desse ambiente.
+
+[requirements-lock.txt](requirements-lock.txt) registra as versões efetivamente instaladas durante a validação no Windows com Python 3.14.2. O arquivo principal mantém intervalos de versões para instalação em outros ambientes compatíveis.
+
+Instalação manual em PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+No Prompt de Comando, a ativação equivalente é `.venv\Scripts\activate`. Se a política do PowerShell impedir a ativação, use diretamente o executável, sem alterar a política do sistema:
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+O endereço local, normalmente `http://localhost:8501`, aparece no terminal. Para encerrar, pressione `Ctrl+C` no terminal.
+
+## Utilização
+
+Na interface, carregue um exemplo ou edite a tabela de tarefas. Cada linha informa identificador, WCET, período, deadline relativo e offset, em unidades de tempo inteiras. Selecione algoritmo, processadores, horizonte e política para atrasos, e clique em **Executar simulação**. A opção **Comparar algoritmos** usa exatamente as mesmas entradas para RM, EDF e DM.
+
+Ao carregar um exemplo pela interface, suas configurações recomendadas também são aplicadas. O aviso de resultado desatualizado indica quando as entradas foram alteradas depois da última execução.
+
+O cenário `tarefas_rm_vs_edf.json` evidencia uma diferença: com uma CPU, `A=(C=2,T=D=5)` e `B=(C=4,T=D=7)`, RM perde o deadline da primeira instância de B em `t=7`; EDF pode atender os deadlines. A utilização é `34/35`, menor que 1. Consulte os intervalos manuais em [examples/README.md](examples/README.md).
+
+Para executar sem abrir a interface:
+
+```powershell
+.venv\Scripts\python.exe main.py --input examples/tarefas_basicas.json --algorithm edf --processors 2 --duration 40
+```
+
+Veja todas as opções da CLI:
+
+```powershell
+.venv\Scripts\python.exe main.py --help
+```
+
+JSON aceita uma lista de tarefas ou um objeto com a chave `tasks`. CSV usa as colunas `task_id,wcet,period,deadline,offset`. Veja [examples/tarefas.csv](examples/tarefas.csv). Resultados, métricas, eventos e segmentos podem ser exportados pela interface; a CLI também oferece exportação.
+
+## Funcionalidades
+
+- Cadastro editável de tarefas e importação/exportação JSON e CSV.
+- RM, EDF e DM, com preempção, desempate determinístico e uma fila global de jobs.
+- De uma a quatro CPUs na interface; execução paralela de jobs distintos e migração quando necessária.
+- Políticas de continuar jobs atrasados ou descartá-los no deadline.
+- Gantt construído a partir de segmentos, com ociosidade, deadlines e ocorrências de escalonamento.
+- Registro filtrável de eventos, sequência dos saltos do relógio e comparação com passos unitários.
+- Métricas de resposta, espera, prazos, ocupação, preempções, migrações e eventos processados.
+- Análise teórica com verificação das hipóteses e hiperperíodo calculado por MMC.
+- Cenários didáticos, interface de linha de comando e testes automatizados.
+
+## Como o tempo avança
+
+O motor mantém eventos futuros de liberação, conclusão, deadline e encerramento em uma fila `heapq`. Em cada iteração, identifica o menor instante válido da fila, desconta das execuções o intervalo decorrido e move o relógio diretamente para esse instante. Não percorre cada unidade temporal. Eventos de conclusão invalidados por preempção são removidos antes de determinar o próximo instante.
+
+Uma tarefa com `C=1`, `T=D=100000`, `O=0` e horizonte `300000` leva o relógio por `0 → 1 → 100000 → 100001 → 200000 → 200001 → 300000`, em vez de visitar todos os inteiros do intervalo. O teste específico verifica a sequência; [docs/ARQUITETURA.md](docs/ARQUITETURA.md) descreve o mecanismo.
+
+No mesmo instante, o motor trata **conclusões, deadlines, liberações e encerramento**, nessa ordem, e só então decide o escalonamento. Uma conclusão no próprio deadline é pontual. Há liberações em `[0,H)` e processamento de conclusões e deadlines em `H`.
+
+## Algoritmos e métricas
+
+RM atribui prioridade fixa ao menor período. DM atribui prioridade fixa ao menor deadline relativo. EDF escolhe o menor deadline absoluto entre os jobs prontos. O motor é compartilhado e as políticas estão em classes separadas em `schedulers/`.
+
+A taxa de cumprimento considera somente os jobs ativados cujo deadline absoluto ocorre até o horizonte. Jobs com deadline posterior são apresentados separadamente. O tempo de resposta médio usa somente concluídos; a espera média considera o tempo observado de todos os jobs, até conclusão, descarte ou horizonte. Definições completas e hipóteses estão em [docs/FUNDAMENTACAO_TEORICA.md](docs/FUNDAMENTACAO_TEORICA.md).
+
+## Arquitetura e pastas
+
+```text
+.
+├── app.py                    # Interface Streamlit
+├── main.py                   # Interface de linha de comando
+├── requirements.txt          # Dependências do ambiente
+├── requirements-lock.txt     # Versões usadas na validação
+├── .streamlit/config.toml    # Tema e telemetria desativada
+├── instalar.bat              # Criação da .venv e instalação
+├── executar.bat              # Inicialização da interface
+├── PLANEJAMENTO.md            # Decisões e contrato dos módulos
+├── simulator/                # Entidades, eventos, motor, métricas, validação e E/S
+├── schedulers/               # Interface de políticas e implementações RM/EDF/DM
+├── visualization/            # Gantt e gráficos dos resultados reais
+├── examples/                 # Entradas JSON/CSV e resultados manuais esperados
+├── tests/                    # Testes automatizados
+└── docs/                     # Teoria, guias, arquitetura e validação
+```
+
+O núcleo depende somente da biblioteca padrão. Streamlit cuida da interface; Plotly desenha os gráficos; Pandas organiza tabelas; Pytest executa os testes. Dataclasses representam as entidades, Enum distingue estados/tipos e `heapq` organiza eventos.
+
+## Testes e documentação
+
+```powershell
+.venv\Scripts\python.exe -m pytest -v
+```
+
+Os testes incluem sequências calculadas manualmente, eventos simultâneos, conclusão no deadline, invalidação de conclusões antigas, jobs sobrepostos, invariantes em múltiplas CPUs e saltos de 100 mil unidades. O registro da execução real e a matriz de rastreabilidade estão em [docs/VALIDACAO_DOS_RESULTADOS.md](docs/VALIDACAO_DOS_RESULTADOS.md).
+
+Validação em 14/12/2026 no Windows com Python 3.14.2: **116 testes aprovados em 6,22 segundos**, incluindo AppTest. Os dois scripts `.bat` foram executados no Windows; o servidor Streamlit respondeu HTTP 200 à verificação local de saúde.
+
+Há também um modelo de referência independente, restrito aos testes, que usa passos unitários em cenários pequenos para confrontar a seleção e os resultados do motor de eventos. Esse modelo não é utilizado pela aplicação e não participa de sua simulação.
+
+Leitura sugerida:
+
+1. [Guia de utilização](docs/GUIA_DE_UTILIZACAO.md).
+2. [Fundamentação teórica](docs/FUNDAMENTACAO_TEORICA.md).
+3. [Arquitetura e eventos discretos](docs/ARQUITETURA.md).
+4. [Guia didático do código](docs/GUIA_DO_CODIGO.md).
+5. [Roteiro de apresentação em dupla](docs/GUIA_DE_APRESENTACAO.md).
+6. [Resumo para análise externa](docs/RESUMO_PARA_CHATGPT.txt).
+
+## Limitações e melhorias futuras
+
+O modelo usa CPUs idênticas, tarefas periódicas independentes, execução determinística igual ao WCET, tempos inteiros e custo zero para preempção/migração. Não modela E/S, bloqueio, recursos compartilhados, precedências, afinidade obrigatória, cache, interrupções ou consumo de energia. O paralelismo é entre jobs: uma instância individual nunca ocupa duas CPUs ao mesmo tempo.
+
+Observar um horizonte finito sem falhas não demonstra escalonabilidade geral. Os testes clássicos de utilização uniprocessada são exibidos apenas quando suas hipóteses são satisfeitas. Um hiperperíodo pode ser insuficiente na presença de offsets, deadlines arbitrários ou trabalho pendente. O modelo admite até 200 tarefas, 50000 jobs previstos e parâmetros temporais de até `10^12`. Backlogs grandes podem ser lentos porque a seleção ordena os jobs ativos a cada decisão.
+
+Melhorias possíveis incluem custos de troca, tarefas esporádicas, protocolos de recursos compartilhados, escalonamento particionado e análises de tempo de resposta/demanda mais abrangentes. Essas extensões não fazem parte do modelo implementado.
