@@ -53,6 +53,8 @@ O endereço local, normalmente `http://localhost:8501`, aparece no terminal. Par
 
 ## Utilização
 
+O [guia de apresentação em PDF](output/pdf/Guia_de_apresentacao_MATA82.pdf) explica a tela do simulador e traz um roteiro de cinco minutos para demonstrar o projeto ao professor.
+
 Na interface, carregue um exemplo ou edite a tabela de tarefas. Cada linha informa identificador, WCET, período, deadline relativo e offset, em unidades de tempo inteiras. Selecione algoritmo, processadores, horizonte e política para atrasos, e clique em **Executar simulação**. A opção **Comparar algoritmos** usa exatamente as mesmas entradas para RM, EDF e DM.
 
 Ao carregar um exemplo pela interface, suas configurações recomendadas também são aplicadas. O aviso de resultado desatualizado indica quando as entradas foram alteradas depois da última execução.
