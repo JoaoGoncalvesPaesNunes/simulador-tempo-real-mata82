@@ -31,10 +31,24 @@ Se preferir iniciar diretamente pelo Python do projeto, use:
 
 3. USAR O SIMULADOR
 
-Na página aberta, edite as tarefas ou carregue um cenário predefinido.
-Confira o algoritmo, a quantidade de processadores e o horizonte.
-Clique em "Executar simulação" para ver o resultado ou em
-"Comparar algoritmos" para comparar RM, EDF e DM.
+A tela abre com "Escalonamento básico", RM, uma CPU e horizonte 12.
+Escolha outro "Caso de teste" para aplicar seus valores ou edite os campos.
+Use "Mais opções" para importar tarefas, ativar o hiperperíodo ou ajustar
+o que acontece quando uma instância perde o prazo.
+
+Clique em "Executar simulação" para abrir "Resultado da simulação".
+No "Relógio de eventos", use "Início", "Anterior", "Próximo evento" e "Fim".
+Confira o tempo atual, os eventos e o cursor no Gantt. Para consultar o registro
+completo, as métricas ou baixar dados, ative "Ver detalhes e exportação".
+"Voltar à configuração" preserva as entradas.
+
+Para ver saltos grandes, escolha "Saltos do relógio" e execute. Comece em
+"Início" e use "Próximo evento" duas vezes. Você verá 0, 1 e 100.000.
+Para comparar as políticas, escolha "Diferença entre RM e EDF" e clique
+em "Comparar algoritmos". RM, EDF e DM usam as mesmas entradas.
+Em "Algoritmo em exibição", escolha qual resultado acompanhar no relógio.
+
+O passo a passo completo está em docs/GUIA_DE_UTILIZACAO.md.
 
 4. ENCERRAR
 

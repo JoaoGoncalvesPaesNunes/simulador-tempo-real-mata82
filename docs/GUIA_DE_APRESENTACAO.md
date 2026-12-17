@@ -49,23 +49,23 @@ Relacionem esse código ao diagrama em [ARQUITETURA.md](ARQUITETURA.md). Não é
 
 Antes da aula, executem os testes, iniciem a aplicação, deixem os exemplos acessíveis e confiram o zoom do navegador. Tenham o terminal aberto com a CLI como alternativa caso a interface não abra. A demonstração funciona sem internet após a instalação das dependências.
 
-Não alterem os dados de um exemplo esperando que a aplicação atualize resultados já calculados: executem novamente. Confiram CPUs, horizonte e política a cada mudança de cenário.
+Entre as demonstrações, usem **Voltar à configuração** e escolham o próximo **Caso de teste**. Cada escolha aplica os parâmetros recomendados. Confiram CPUs, horizonte e política e executem novamente para abrir o novo resultado.
 
 ## Roteiro prático
 
 ### 1. Escalonamento básico
 
-Carreguem `tarefas_basicas.json`, usem uma CPU, EDF e o horizonte recomendado em `examples/README.md`. Apontem a tabela, executem e localizem no Gantt um job com liberação, execução e conclusão. Mostrem o cursor com os dados do segmento e uma região ociosa.
+Comecem com **Escalonamento básico** em **Caso de teste**, com RM, uma CPU e horizonte 12. Apontem a tabela de tarefas e cliquem em **Executar simulação**. Em **Resultado da simulação**, localizem T1-J1 no Gantt e passem o ponteiro pela barra para mostrar seus dados. Usem **Próximo evento** desde 0 para mostrar a conclusão em 1 e apontem um trecho cinza de ociosidade.
 
 Fala sugerida: “Cada barra é um intervalo de execução do motor. A aplicação não cria uma barra para cada unidade de tempo.”
 
 ### 2. Preempção e retomada
 
-Carreguem `tarefas_preempcao.json` e usem RM. Identifiquem o job que começa, é interrompido por uma tarefa de maior prioridade e retoma com o restante preservado. Filtrem o registro por preempção e retomada. Mostrem que a conclusão antiga não encerra incorretamente o job.
+Escolham **Preempção e retomada**, mantenham RM e cliquem em **Executar simulação**. Avancem até 2 para mostrar a preempção de B-J1 e até 3 para mostrar a retomada. Para filtrar essas ocorrências, ativem **Ver detalhes e exportação** e abram **Registro completo de eventos**. Mostrem que a conclusão antiga não encerra incorretamente o job.
 
 ### 3. Comparação RM, EDF e DM
 
-Carreguem `tarefas_rm_vs_edf.json`, uma CPU, política de continuar e horizonte 35. Cliquem em **Comparar algoritmos**.
+Escolham **Diferença entre RM e EDF**, uma CPU, política de continuar e horizonte 35. Cliquem em **Comparar algoritmos**. Mostrem a tabela e usem **Algoritmo em exibição** para alternar entre RM e EDF. Em cada algoritmo, avancem até `t=5` para comparar o Gantt e os eventos do instante.
 
 No começo da execução de RM, A ocupa `[0,2)`, B ocupa `[2,5)` e A volta em `[5,7)`. B tem deadline 7 e ainda precisa de uma unidade; por isso perde o prazo. Em EDF, B tem deadline 7 e A-J2 tem deadline 10: B continua até 6 e A executa depois. A utilização `34/35` atende ao critério clássico de EDF para esse modelo.
 
@@ -73,15 +73,15 @@ Digam: “Esses resultados pertencem ao mesmo conjunto e às mesmas configuraç�
 
 ### 4. Sobrecarga e política de descarte
 
-Carreguem o cenário de perdas e mostrem a marcação do deadline. Com **Continuar**, o job pode aparecer concluído depois de ter perdido o prazo. Com **Descartar**, ele deixa de disputar CPU no deadline. Não contem jobs com prazo posterior ao horizonte como atrasados.
+Escolham **Sistema sobrecarregado**, executem e mostrem a marcação do deadline. Em **Mais opções**, mudem **Após perder um prazo** de **Continuar a execução** para **Descartar a instância** e executem novamente. Com a primeira política, o job pode concluir depois de perder o prazo. Com a segunda, ele sai da disputa por CPU no deadline. Não contem jobs com prazo posterior ao horizonte como atrasados.
 
 ### 5. Múltiplos processadores
 
-Carreguem `tarefas_multiprocessador.json` e selecionem duas CPUs. Mostrem barras paralelas pertencentes a jobs diferentes. Expliquem a fila global e a preferência por manter jobs na mesma CPU. Migração pode ocorrer quando a atribuição exige outra CPU, mas não é criada apenas para preencher o gráfico.
+Escolham **Múltiplos processadores**, mantenham duas CPUs e executem. Mostrem barras paralelas pertencentes a jobs diferentes. Expliquem a fila global e a preferência por manter jobs na mesma CPU. Migração pode ocorrer quando a atribuição exige outra CPU, mas não é criada apenas para preencher o gráfico.
 
 ### 6. Evidência dos eventos discretos
 
-Carreguem `tarefas_eventos_discretos.json` e usem o horizonte recomendado. Mostrem a sequência do relógio e o maior salto. Localizem o intervalo ocioso grande no Gantt e comparem as visitas com o total de inteiros que uma abordagem unitária percorreria.
+Escolham **Saltos do relógio** e executem com horizonte 300.000. No **Relógio de eventos**, cliquem duas vezes em **Próximo evento** para mostrar `0 → 1 → 100000`. Apontem o salto de 99.999 unidades, o cursor no Gantt e as sete visitas diante de 300.001 com passo de 1. Se forem mostrar o arquivo, ativem **Ver detalhes e exportação** e escolham **Relógio (CSV)** na aba **Exportação** de **Instâncias, métricas e exportação**.
 
 Fala sugerida: “O relógio passa diretamente de 1 para 100000. Não existem iterações para 2, 3 e assim por diante. Isso é verificado por um teste que confere a lista de instantes visitados.”
 

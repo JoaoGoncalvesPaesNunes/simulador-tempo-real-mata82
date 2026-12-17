@@ -53,13 +53,13 @@ O endereço local, normalmente `http://localhost:8501`, aparece no terminal. Par
 
 ## Utilização
 
-O [guia de apresentação em PDF](output/pdf/Guia_de_apresentacao_MATA82.pdf) explica a tela do simulador e traz um roteiro de cinco minutos para demonstrar o projeto ao professor.
+Na tela de configuração, escolha um dos sete cenários no seletor **Caso de teste**. A escolha preenche as tarefas, o algoritmo, o número de processadores e o horizonte recomendados. Você pode editar esses valores antes de rodar. **Mais opções** reúne importação JSON/CSV, hiperperíodo e política de atrasos.
 
-Na interface, carregue um exemplo ou edite a tabela de tarefas. Cada linha informa identificador, WCET, período, deadline relativo e offset, em unidades de tempo inteiras. Selecione algoritmo, processadores, horizonte e política para atrasos, e clique em **Executar simulação**. A opção **Comparar algoritmos** usa exatamente as mesmas entradas para RM, EDF e DM.
+Clique em **Executar simulação** para abrir **Resultado da simulação**. No painel **Relógio de eventos**, use **Início**, **Anterior**, **Próximo evento** e **Fim** para percorrer os instantes visitados pelo motor. O cursor do Gantt acompanha o tempo selecionado. Ative **Ver detalhes e exportação** para consultar o registro completo e as métricas ou baixar os dados. Use **Voltar à configuração** para ajustar as entradas preservadas e rodar novamente.
 
-Ao carregar um exemplo pela interface, suas configurações recomendadas também são aplicadas. O aviso de resultado desatualizado indica quando as entradas foram alteradas depois da última execução.
+Escolha **Saltos do relógio** para ver sete instantes visitados em um horizonte de 300.000 unidades. No cenário **Diferença entre RM e EDF**, clique em **Comparar algoritmos** para rodar RM, EDF e DM com as mesmas entradas. Selecione **Algoritmo em exibição** para alternar o relógio, o Gantt e os eventos mostrados. RM e DM perdem o prazo da primeira instância de B em `t=7`. EDF atende todos os prazos avaliados no horizonte do exemplo. Confira as contas e sequências dos sete cenários em [examples/README.md](examples/README.md).
 
-O cenário `tarefas_rm_vs_edf.json` evidencia uma diferença: com uma CPU, `A=(C=2,T=D=5)` e `B=(C=4,T=D=7)`, RM perde o deadline da primeira instância de B em `t=7`; EDF pode atender os deadlines. A utilização é `34/35`, menor que 1. Consulte os intervalos manuais em [examples/README.md](examples/README.md).
+O passo a passo das duas telas está no [guia de utilização](docs/GUIA_DE_UTILIZACAO.md). O [guia de apresentação em PDF da interface anterior](output/pdf/Guia_de_apresentacao_MATA82.pdf) mantém o roteiro de cinco minutos e as capturas da versão publicada na branch `main`.
 
 Para executar sem abrir a interface:
 
@@ -82,7 +82,7 @@ JSON aceita uma lista de tarefas ou um objeto com a chave `tasks`. CSV usa as co
 - De uma a quatro CPUs na interface; execução paralela de jobs distintos e migração quando necessária.
 - Políticas de continuar jobs atrasados ou descartá-los no deadline.
 - Gantt construído a partir de segmentos, com ociosidade, deadlines e ocorrências de escalonamento.
-- Registro filtrável de eventos, sequência dos saltos do relógio e comparação com passos unitários.
+- Navegação por instantes de evento com cursor no Gantt, registro e comparação com passos unitários.
 - Métricas de resposta, espera, prazos, ocupação, preempções, migrações e eventos processados.
 - Análise teórica com verificação das hipóteses e hiperperíodo calculado por MMC.
 - Cenários didáticos, interface de linha de comando e testes automatizados.
@@ -131,7 +131,7 @@ O núcleo depende somente da biblioteca padrão. Streamlit cuida da interface; P
 
 Os testes incluem sequências calculadas manualmente, eventos simultâneos, conclusão no deadline, invalidação de conclusões antigas, jobs sobrepostos, invariantes em múltiplas CPUs e saltos de 100 mil unidades. O registro da execução real e a matriz de rastreabilidade estão em [docs/VALIDACAO_DOS_RESULTADOS.md](docs/VALIDACAO_DOS_RESULTADOS.md).
 
-Validação em 14/12/2026 no Windows com Python 3.14.2: **116 testes aprovados em 6,22 segundos**, incluindo AppTest. Os dois scripts `.bat` foram executados no Windows; o servidor Streamlit respondeu HTTP 200 à verificação local de saúde.
+O registro da versão anterior, em 14/12/2026, indica **116 testes aprovados em 6,22 segundos** no Windows com Python 3.14.2, incluindo AppTest. Nessa validação, os dois scripts `.bat` foram executados e o servidor Streamlit respondeu HTTP 200 à verificação local de saúde.
 
 Há também um modelo de referência independente, restrito aos testes, que usa passos unitários em cenários pequenos para confrontar a seleção e os resultados do motor de eventos. Esse modelo não é utilizado pela aplicação e não participa de sua simulação.
 
