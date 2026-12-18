@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterable
 import json
+from time import monotonic
 
 import pandas as pd
 import streamlit as st
@@ -11,6 +12,9 @@ from simulator.event import EventRecord
 from simulator.io import records_to_csv, result_to_dict, tasks_to_csv, tasks_to_json
 from simulator.validation import theoretical_analysis
 from visualization.gantt import build_gantt
+
+
+PLAYBACK_SECONDS = 2.5
 
 
 def number(value: int | float | None) -> str:
@@ -25,7 +29,32 @@ def percentage(value: float | None) -> str:
 
 
 def move_clock(index: int) -> None:
-    st.session_state["clock_index"] = index
+    st.session_state.update({"clock_index": index, "playback_next_tick": None})
+
+
+def toggle_playback() -> None:
+    state = st.session_state
+    state["playback_next_tick"] = (
+        None if state.get("playback_next_tick") is not None else monotonic() + PLAYBACK_SECONDS
+    )
+
+
+def advance_playback(last: int) -> None:
+    """Reproduz uma visita da lista do motor quando chega o horário da tela."""
+    state = st.session_state
+    scheduled = state.get("playback_next_tick")
+    if scheduled is None:
+        return
+    now = monotonic()
+    if now < scheduled:
+        return
+    state["clock_index"] = min(state["clock_index"] + 1, last)
+    if state["clock_index"] == last:
+        state["playback_next_tick"] = None
+    else:
+        next_tick = scheduled + PLAYBACK_SECONDS
+        # Se o navegador atrasar, retome a cadência sem pular visitas.
+        state["playback_next_tick"] = next_tick if next_tick > now else now + PLAYBACK_SECONDS
 
 
 def render_clock(result: SimulationResult) -> int:
@@ -34,6 +63,7 @@ def render_clock(result: SimulationResult) -> int:
     index = st.session_state["clock_index"]
     current = times[index]
     last = len(times) - 1
+    playing = st.session_state.get("playback_next_tick") is not None
 
     with st.container(border=True, key="clock_panel"):
         st.subheader("Relógio de eventos")
@@ -42,15 +72,19 @@ def render_clock(result: SimulationResult) -> int:
         jump.metric("Salto anterior", f"+{number(current - times[index - 1])}" if index else "—")
         visit.metric("Visita", f"{number(index + 1)} / {number(len(times))}")
 
-        controls = [
+        first, previous, following, auto, end = st.columns([1, 1, 1.6, 1.6, 1.4])
+        controls = (
             ("Início", "first_event", 0, index == 0),
             ("Anterior", "previous_event", index - 1, index == 0),
             ("Próximo evento", "next_event", index + 1, index == last),
-            ("Fim", "last_event", last, index == last),
-        ]
-        for col, (label, key, target, disabled) in zip(st.columns([1, 1, 1.6, 1]), controls):
-            col.button(label, key=key, on_click=move_clock, args=(target,), disabled=disabled,
-                       type="primary" if key == "next_event" else "secondary", width="stretch")
+        )
+        for col, (label, key, target, disabled) in zip((first, previous, following), controls):
+            col.button(label, key=key, on_click=move_clock, args=(target,), disabled=disabled, width="stretch")
+        auto.button("Pausar" if playing else f"Reproduzir {PLAYBACK_SECONDS:g} s".replace(".", ","),
+                    key="toggle_playback", type="primary", on_click=toggle_playback, disabled=index == last,
+                    width="stretch", help="Avança um instante por vez. Os eventos simultâneos aparecem juntos.")
+        end.button("Ir para o fim", key="last_event", on_click=move_clock, args=(last,),
+                   disabled=index == last, width="stretch")
 
         if index < last:
             next_time = times[index + 1]
@@ -99,6 +133,21 @@ def render_timeline(result: SimulationResult, current: int) -> None:
             st.caption("Instante inicial da simulação.")
         else:
             st.dataframe(here[["Evento", "Instância", "CPU"]], hide_index=True, width="stretch", height=194)
+
+
+def render_playback(result: SimulationResult) -> None:
+    """Atualiza apenas o relógio, o Gantt e os eventos durante a reprodução."""
+    playing = st.session_state.get("playback_next_tick") is not None
+
+    @st.fragment(run_every=PLAYBACK_SECONDS if playing else None)
+    def playback_fragment() -> None:
+        advance_playback(len(result.clock_times) - 1)
+        # Reconfigura o timer ao iniciar, pausar, navegar manualmente ou chegar ao fim.
+        if playing != (st.session_state.get("playback_next_tick") is not None):
+            st.rerun()
+        render_timeline(result, render_clock(result))
+
+    playback_fragment()
 
 
 def comparison_table(results: dict[str, SimulationResult]) -> str:
@@ -206,7 +255,6 @@ def render_results(result: SimulationResult, comparison: dict[str, SimulationRes
     st.caption(f"{config.algorithm.upper()} · {config.processors} {cpus} · Horizonte {number(config.duration)}")
     st.markdown(f"**{number(metrics['completed_jobs'])} concluídas** · **{number(metrics['missed_deadlines'])} prazos perdidos** · "
                 f"Cumprimento {percentage(metrics['deadline_compliance_percent'])}")
-    current = render_clock(result)
-    render_timeline(result, current)
+    render_playback(result)
     if st.toggle("Ver detalhes e exportação", key="show_result_details"):
         render_details(result, comparison)

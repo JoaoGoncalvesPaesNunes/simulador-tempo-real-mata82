@@ -33,11 +33,13 @@ Se preferir iniciar diretamente pelo Python do projeto, use:
 
 A tela abre com "Escalonamento básico", RM, uma CPU e horizonte 12.
 Escolha outro "Caso de teste" para aplicar seus valores ou edite os campos.
-Use "Mais opções" para importar tarefas, ativar o hiperperíodo ou ajustar
+Use "Mais opções" para importar tarefas em CSV, ativar o hiperperíodo ou ajustar
 o que acontece quando uma instância perde o prazo.
 
 Clique em "Executar simulação" para abrir "Resultado da simulação".
-No "Relógio de eventos", use "Início", "Anterior", "Próximo evento" e "Fim".
+No "Relógio de eventos", use "Início", "Anterior", "Próximo evento" ou
+"Ir para o fim". Para avançar automaticamente pelos instantes calculados,
+clique em "Reproduzir 2,5 s". Clique em "Pausar" para examinar um instante.
 Confira o tempo atual, os eventos e o cursor no Gantt. Para consultar o registro
 completo, as métricas ou baixar dados, ative "Ver detalhes e exportação".
 "Voltar à configuração" preserva as entradas.

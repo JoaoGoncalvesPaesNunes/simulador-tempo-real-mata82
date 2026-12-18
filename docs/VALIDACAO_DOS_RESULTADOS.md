@@ -29,13 +29,15 @@ Essas expectativas foram obtidas a partir das prioridades e dos intervalos de ex
 
 Ambiente: Windows, Python **3.14.2**, Streamlit **1.68.0**, Plotly **6.9.0**, Pandas **3.1.2** e Pytest **9.2.0**. As versões completas instaladas estão em [requirements-lock.txt](../requirements-lock.txt).
 
-Em **17/12/2026, às 21:09 (UTC−3)**, foi executado o comando abaixo.
+Em **18/12/2026, às 16:44 (UTC−3)**, foi executado o comando abaixo.
 
 ```powershell
 .venv\Scripts\python.exe -m pytest -q --junitxml=docs/resultado_testes.xml
 ```
 
-O terminal registrou **108 testes aprovados em 6,29 segundos**. O [relatório JUnit](resultado_testes.xml) registra 6,269 segundos de suíte e zero falhas, erros ou casos ignorados. A suíte inclui quatro casos parametrizados do modelo de referência, cada um com 30 cenários. Inclui também AppTest para a configuração, os resultados, a comparação entre RM e EDF e a navegação pelo relógio.
+O terminal registrou **110 testes aprovados em 7,84 segundos**. O [relatório JUnit](resultado_testes.xml) registra 7,835 segundos de suíte e zero falhas, erros ou casos ignorados. A suíte inclui quatro casos parametrizados do modelo de referência, cada um com 30 cenários. Os testes AppTest cobrem configuração, resultados, comparação entre RM e EDF, navegação pelo relógio, reprodução com intervalo de 2,5 s e upload apenas de CSV.
+
+No navegador, a reprodução do caso **Saltos do relógio** percorreu `0 → 1 → 100.000`. **Pausar** fixou a visita em `100.000` e **Ir para o fim** interrompeu a reprodução em `300.000`.
 
 A validação inicial dos scripts no Windows, realizada em 14/12/2026, teve os resultados abaixo.
 
@@ -109,6 +111,8 @@ Os nomes abaixo referem-se às funções reais em `tests/`. Parametrizações ex
 | Fronteiras numéricas e CSV sem perda silenciosa | `task.require_integer`, `validation.total_utilization`, `io.tasks_from_csv` | `test_time_domain_is_validated_before_numeric_overflow`, `test_twenty_terms_of_five_percent_have_exact_full_utilization`, `test_exact_rm_and_edf_boundaries_for_one_task`, `test_duplicate_csv_headers_are_rejected_before_data_loss` |
 | Seleção de caso e preservação da configuração | `app.apply_case`, `app.return_to_setup` | `test_return_to_setup_preserves_selected_scenario_and_configuration` |
 | Navegação pelos instantes do relógio | `visualization.results_page.render_clock` | `test_discrete_example_player_visits_events_in_both_directions` |
+| Reprodução com timer, pausa e parada | `visualization.results_page.render_playback`, `advance_playback` | `test_automatic_playback_waits_pauses_and_stops` |
+| Upload somente de CSV na interface | `app.advanced_options` | `test_app_upload_accepts_only_csv` |
 | Validação do horizonte vazio | `app.configuration_page` | `test_app_disables_simulation_when_horizon_is_empty` |
 
 ## Limites da validação

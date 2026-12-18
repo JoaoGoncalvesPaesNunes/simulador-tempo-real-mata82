@@ -76,6 +76,7 @@ def return_to_setup() -> None:
     # Widgets da configuração são removidos enquanto a tela de resultado está aberta.
     state.update(state["saved_settings"])
     replace_editor(state["result"].tasks)
+    state["playback_next_tick"] = None
     state["screen"] = "setup"
 
 
@@ -101,6 +102,7 @@ def execute(tasks: list[Task], config: SimulationConfig, compare: bool) -> None:
         "comparison": comparison,
         "comparison_algorithm": config.algorithm,
         "clock_index": 0,
+        "playback_next_tick": None,
         "screen": "results",
     })
     st.rerun()
@@ -132,13 +134,12 @@ def advanced_options() -> None:
                       help="Usa o mínimo múltiplo comum dos períodos como horizonte.")
         right.selectbox("Após perder um prazo", ["continue", "drop"], key="policy_setting",
                         format_func={"continue": "Continuar a execução", "drop": "Descartar a instância"}.get)
-        uploaded = st.file_uploader("Importar tarefas em JSON ou CSV", type=["json", "csv"])
+        uploaded = st.file_uploader("Importar tarefas em CSV", type=["csv"], key="csv_upload")
         left, right = st.columns(2)
         if left.button("Importar tarefas", disabled=uploaded is None):
             try:
                 text = uploaded.getvalue().decode("utf-8-sig")
-                parse = tasks_from_csv if uploaded.name.lower().endswith(".csv") else tasks_from_json
-                replace_editor(parse(text))
+                replace_editor(tasks_from_csv(text))
                 st.rerun()
             except (ValueError, UnicodeError) as error:
                 st.error(f"Não foi possível importar: {error}")
@@ -212,6 +213,7 @@ def main() -> None:
             if state["comparison_algorithm"] not in comparison:
                 state["comparison_algorithm"] = result.config.algorithm
                 state["clock_index"] = 0
+                state["playback_next_tick"] = None
         render_results(result, comparison, return_to_setup)
 
 

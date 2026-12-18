@@ -34,7 +34,7 @@ As duas políticas usam a mesma fila de eventos e o mesmo relógio. Cada políti
 
 ## Demonstração do código
 
-Abram `simulator/engine.py`, `simulator/event_queue.py` e uma política em `schedulers/`.
+Abram `simulator/engine.py` e procurem `EVENTOS DISCRETOS` dentro de `SimulationEngine.run`. Deixem também `simulator/event_queue.py` e uma política em `schedulers/` disponíveis para mostrar a fila e a seleção de jobs.
 
 1. Mostrem a consulta ao menor instante válido na fila.
 2. Mostrem o cálculo de `delta` e a atualização do restante das CPUs.
@@ -83,6 +83,8 @@ Escolham **Múltiplos processadores**, mantenham duas CPUs e executem. Mostrem b
 
 Escolham **Saltos do relógio** e executem com horizonte 300.000. No **Relógio de eventos**, cliquem duas vezes em **Próximo evento** para mostrar `0 → 1 → 100000`. Apontem o salto de 99.999 unidades, o cursor no Gantt e as sete visitas diante de 300.001 com passo de 1. Se forem mostrar o arquivo, ativem **Ver detalhes e exportação** e escolham **Relógio (CSV)** na aba **Exportação** de **Instâncias, métricas e exportação**.
 
+Para mostrar o controle automático, usem **Início** e **Reproduzir 2,5 s**. A cada 2,5 segundos, a tela mostra o próximo instante já registrado pelo motor. Usem **Pausar** para inspecionar os eventos da visita ou **Ir para o fim** para mostrar o encerramento.
+
 Fala sugerida: “O relógio passa diretamente de 1 para 100000. Não existem iterações para 2, 3 e assim por diante. Isso é verificado por um teste que confere a lista de instantes visitados.”
 
 ### 7. Validação e encerramento
@@ -95,7 +97,7 @@ Mostrem o comando `python -m pytest -v` executado no ambiente virtual e o regist
 Porque o estado só é atualizado nos instantes de eventos válidos. A execução entre eles é contabilizada pelo intervalo inteiro. Não há laço sobre todos os inteiros do horizonte.
 
 **Como o relógio avança e onde isso está implementado?**  
-O laço em `SimulationEngine.run`, em `simulator/engine.py`, consulta a fila, calcula a diferença temporal e atribui o próximo instante ao relógio. `EventQueue` organiza os eventos em `simulator/event_queue.py`.
+Procurem `EVENTOS DISCRETOS` dentro de `SimulationEngine.run` em `simulator/engine.py`. O laço consulta o próximo instante válido e chama `_advance_to`, que calcula a diferença e atualiza o relógio. `EventQueue` organiza os eventos em `simulator/event_queue.py`. A reprodução lê os instantes resultantes pelo índice em `clock_times`.
 
 **Qual a diferença entre tarefa e instância?**  
 A tarefa é a receita periódica. Um job é uma liberação concreta, com deadline absoluto, restante e estado independentes.

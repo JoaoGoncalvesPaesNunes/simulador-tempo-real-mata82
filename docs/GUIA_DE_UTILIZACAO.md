@@ -46,16 +46,7 @@ Em **Mais opções**, o campo **Após perder um prazo** define o tratamento das 
 
 Marque **Usar hiperperíodo automaticamente** para calcular o horizonte pelo mínimo múltiplo comum dos períodos. Se o limite de quantidade de instâncias impedir a execução, ajuste o horizonte ou o conjunto de tarefas. Use **Restaurar o caso selecionado** para recuperar as tarefas e configurações recomendadas.
 
-Em **Importar tarefas em JSON ou CSV**, selecione o arquivo e clique em **Importar tarefas**. O JSON pode conter uma lista neste formato.
-
-```json
-[
-  {"task_id": "T1", "wcet": 1, "period": 4, "deadline": 4, "offset": 0},
-  {"task_id": "T2", "wcet": 2, "period": 5, "deadline": 5, "offset": 0}
-]
-```
-
-Um objeto com essa lista na chave `tasks` também é aceito. Um arquivo CSV pode ter este formato.
+Em **Mais opções**, selecione o arquivo no campo **Importar tarefas em CSV** e clique em **Importar tarefas**. Um arquivo de tarefas pode ter este formato.
 
 ```csv
 task_id,wcet,period,deadline,offset
@@ -63,11 +54,13 @@ T1,1,4,4,0
 T2,2,5,5,0
 ```
 
-Use UTF-8 para preservar acentos. A validação sinaliza identificadores repetidos, campos obrigatórios ausentes, números fracionários e parâmetros inválidos. Para reutilizar um conjunto, exporte as tarefas como JSON ou CSV e importe o arquivo em outra execução.
+Use UTF-8 para preservar acentos. A validação sinaliza identificadores repetidos, campos obrigatórios ausentes, números fracionários e parâmetros inválidos. Para voltar a usar um conjunto pela interface, exporte **Tarefas (CSV)** e importe o arquivo em outra execução. O formato JSON continua disponível nos casos predefinidos, na CLI e nos downloads.
 
 ## Percorrer o resultado
 
-Em **Resultado da simulação**, use o **Relógio de eventos** para percorrer os instantes calculados pelo motor. **Início** vai ao primeiro instante, **Anterior** recua uma visita, **Próximo evento** vai ao instante seguinte e **Fim** leva ao encerramento. Se vários eventos ocorrem no mesmo instante, o painel mostra os registros juntos.
+Em **Resultado da simulação**, use o **Relógio de eventos** para percorrer os instantes calculados pelo motor. **Início** vai ao primeiro instante, **Anterior** recua uma visita, **Próximo evento** vai ao instante seguinte e **Ir para o fim** vai ao encerramento. Os eventos simultâneos aparecem juntos na mesma visita.
+
+**Reproduzir 2,5 s** avança um instante calculado a cada 2,5 segundos de tela. Use **Pausar** para examinar uma visita. A reprodução também para ao usar um controle manual, trocar o algoritmo em exibição, voltar à configuração ou chegar ao fim.
 
 O tempo atual e os saltos anterior e próximo ajudam a relacionar os eventos ao cursor do Gantt. O comparativo de visitas mostra quantos instantes o motor percorreu e quantas visitas uma contagem unitária de 0 até o horizonte faria. **Voltar à configuração** preserva as entradas para ajustar ou repetir o caso.
 

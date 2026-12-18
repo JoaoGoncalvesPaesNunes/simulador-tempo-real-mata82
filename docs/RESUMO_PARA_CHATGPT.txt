@@ -180,9 +180,9 @@ O hiperperíodo usa math.lcm dos períodos. Um ciclo de liberações pode ser in
 
 10. INTERFACE E ENTRADA/SAÍDA
 
-app.py reúne a configuração, a tabela editável, a importação e os botões Executar simulação e Comparar algoritmos. A escolha em Caso de teste aplica os dados e parâmetros recomendados. A comparação roda RM e EDF com as mesmas tarefas, CPUs, horizonte e política de atrasos.
+app.py reúne a configuração, a tabela editável, o upload de CSV em Mais opções e os botões Executar simulação e Comparar algoritmos. A escolha em Caso de teste aplica os dados e parâmetros recomendados. A comparação roda RM e EDF com as mesmas tarefas, CPUs, horizonte e política de atrasos.
 
-visualization/results_page.py apresenta a tela de resultado. Os controles Início, Anterior, Próximo evento e Fim movem o cursor pelo Gantt de acordo com a lista clock_times. Na comparação, Algoritmo em exibição alterna o resultado mostrado. Ver detalhes e exportação abre o registro filtrável, as instâncias, as métricas e os downloads. Voltar à configuração recupera as entradas usadas. O PDF em output/pdf/Guia_de_apresentacao_MATA82.pdf contém o roteiro e as capturas desta interface.
+visualization/results_page.py apresenta a tela de resultado. Os controles Início, Anterior, Próximo evento e Ir para o fim movem o cursor pelo Gantt de acordo com clock_times. Reproduzir 2,5 s avança um instante dessa lista a cada 2,5 segundos de tela, com os eventos simultâneos juntos. Pausar e os controles manuais interrompem a reprodução. Na comparação, Algoritmo em exibição alterna o resultado mostrado. Ver detalhes e exportação abre registros, instâncias, métricas e downloads. Voltar à configuração recupera as entradas usadas. O PDF em output/pdf/Guia_de_apresentacao_MATA82.pdf apresenta o fluxo e o roteiro.
 
 .streamlit/config.toml define tema claro azul e barra mínima, com gatherUsageStats=false para desativar coleta de estatísticas de uso.
 
@@ -194,9 +194,9 @@ main.py usa argparse: --input, --algorithm, --processors, --duration, --hyperper
 
 11. RESULTADOS REAIS DOS TESTES E DOS SCRIPTS
 
-Execução de 17/12/2026, 21:09 UTC-3, em Windows com Python 3.14.2.
+Execução de 18/12/2026, 16:44 UTC-3, em Windows com Python 3.14.2.
 .venv\Scripts\python.exe -m pytest -q --junitxml=docs/resultado_testes.xml
-O terminal registrou 108 testes aprovados em 6,29 segundos. O JUnit registra 6,269 segundos de suíte e zero falhas, erros ou casos ignorados.
+O terminal registrou 110 testes aprovados em 7,84 segundos. O JUnit registra 7,835 segundos de suíte e zero falhas, erros ou casos ignorados.
 
 O JUnit está em docs/resultado_testes.xml. O conjunto cobre heap, eventos simultâneos, RM e EDF, liberações, conclusões, preempção, retomada, prazos, ociosidade, invariantes em múltiplas CPUs, métricas, MMC, entradas inválidas, versões, sobreposição, encerramento, desempates e saltos grandes. Inclui AppTest e verificações dos gráficos. Quatro casos parametrizados do oráculo conferem 120 execuções de cenário reproduzíveis com semente 8242, duas políticas de escalonamento, duas opções de atraso e uma a quatro CPUs.
 

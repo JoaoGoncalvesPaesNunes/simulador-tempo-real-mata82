@@ -71,6 +71,8 @@ class SimulationEngine:
         if self._has_run:
             raise RuntimeError("Crie um novo motor para cada execução.")
         self._has_run = True
+
+        # EVENTOS DISCRETOS: agende o fim e a primeira liberação de cada tarefa.
         self.queue.push(Event(self.config.duration, EventType.END))
         for task in sorted(self.tasks, key=lambda task: task.task_id):
             if task.offset < self.config.duration:
@@ -79,12 +81,17 @@ class SimulationEngine:
             # O início é uma fronteira observada mesmo quando a primeira liberação é futura.
             self._reschedule()
 
+        # EVENTOS DISCRETOS: avance ao menor instante válido da fila.
+        # Cada visita fica em clock_times, que a interface usa na reprodução.
         while self.queue:
-            # Uma conclusão antiga não pode causar sequer um salto no relógio.
+            # Conclusões canceladas por preempção são removidas antes de escolher o salto.
             self.queue.discard_invalid(self._is_valid)
             if not self.queue:
                 break
+            # _advance_to desconta todo o intervalo e atualiza o relógio de uma vez.
             self._advance_to(self.queue.peek_time())
+
+            # Processe juntos os eventos simultâneos antes de escolher novas execuções.
             batch = self.queue.pop_batch()
             ended = False
             for event in batch:

@@ -61,7 +61,7 @@ Crie um novo motor para repetir a execução. `run()` é intencionalmente de uso
 
 ## 3. Entrada e validação
 
-Pela GUI, `tasks_from_editor` transforma linhas da tabela em objetos Task. Pela CLI, `load_tasks` lê JSON ou CSV e usa as funções do módulo `simulator.io`. Em ambos os caminhos, os mesmos objetos chegam ao motor.
+Pela GUI, `tasks_from_editor` transforma linhas da tabela em objetos Task e a opção de importação lê CSV. Pela CLI, `load_tasks` lê JSON ou CSV e usa as funções do módulo `simulator.io`. Os casos predefinidos da GUI continuam em JSON. Em todos os caminhos, os mesmos objetos chegam ao motor.
 
 `Task.__post_init__` é chamado automaticamente depois de a dataclass receber seus campos. Ele remove espaços das extremidades do identificador, exige nome não vazio e valida os números. O `require_integer` rejeita frações, booleanos e valores abaixo do mínimo. Offset aceita zero; WCET, período e deadline começam em um.
 
@@ -122,7 +122,7 @@ Python compara tuplas da esquerda para a direita. Primeiro vem o menor tempo. Se
 
 ## 6. A função principal do avanço do relógio
 
-O requisito do professor aparece em `SimulationEngine.run` e `_advance_to`, em `simulator/engine.py`. O laço contém:
+Para localizar o requisito do professor, procure `EVENTOS DISCRETOS` dentro de `SimulationEngine.run` em `simulator/engine.py`. O trecho abaixo obtém o próximo instante válido e delega o salto a `_advance_to`.
 
 ```python
 while self.queue:
@@ -222,6 +222,8 @@ Um exemplo de espera: job liberado em 0, concluído em 6 e que executou 4 unidad
 `app.py` guarda entradas e resultados em `st.session_state`. **Executar simulação** cria um motor para a política selecionada. **Comparar algoritmos** cria um para RM e outro para EDF com as mesmas tarefas, CPUs, horizonte e política de atrasos.
 
 Ao escolher um caso, `apply_case` usa os metadados `recommended` para preencher a configuração. Ao voltar do resultado, `return_to_setup` restaura as tarefas e configurações usadas. Em `visualization/results_page.py`, os botões movem o índice em `result.clock_times`, e `render_timeline` posiciona o cursor no Gantt.
+
+Em `visualization/results_page.py`, `render_playback` atualiza o relógio, o Gantt e os eventos da visita. Quando a reprodução está ativa, chama `advance_playback` para avançar um índice de `result.clock_times` por vez. `PLAYBACK_SECONDS = 2.5` define o intervalo de exibição. Os eventos de cada visita vêm do resultado calculado pelo motor, incluindo os simultâneos.
 
 Em `build_gantt`, cada barra horizontal usa `base=segment.start` e duração `segment.end-segment.start`. A linha da CPU é o eixo vertical. Não é preciso criar um ponto para 0, outro para 1 e assim por diante. Uma barra pode representar 99999 unidades sem aumentar o número de objetos pela duração.
 
