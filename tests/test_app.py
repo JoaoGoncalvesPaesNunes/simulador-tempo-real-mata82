@@ -21,50 +21,108 @@ def test_editor_rejects_fractional_times():
 def test_app_executes_simulation_and_renders_results():
     app = AppTest.from_file(str(APP), default_timeout=30).run()
     assert not app.exception
-    next(button for button in app.button if button.label == "Executar simulação").click().run()
+    app.button(key="run_simulation").click().run()
     assert not app.exception
     result = app.session_state["result"]
-    assert result.config.duration == 40
-    assert result.metrics["activated_jobs"] > 0
-    assert any(metric.label == "Instâncias ativadas" for metric in app.metric)
+    assert (result.config.algorithm, result.config.processors, result.config.duration) == ("rm", 1, 12)
+    assert result.metrics["activated_jobs"] == 6
+    assert {metric.label: metric.value for metric in app.metric}["Tempo atual"] == "0"
 
 
 def test_app_compares_algorithms_using_identical_configuration():
     app = AppTest.from_file(str(APP), default_timeout=30).run()
-    next(button for button in app.button if button.label == "Comparar algoritmos").click().run()
+    app.selectbox(key="scenario_setting").set_value("tarefas_rm_vs_edf").run()
+    assert not app.exception
+    app.button(key="run_comparison").click().run()
     assert not app.exception
     results = app.session_state["comparison"]
     assert set(results) == {"rm", "edf", "dm"}
-    assert len({(result.config.processors, result.config.duration, result.config.deadline_policy)
-                for result in results.values()}) == 1
+    assert {
+        (result.config.processors, result.config.duration, result.config.deadline_policy)
+        for result in results.values()
+    } == {(1, 35, "continue")}
     assert all(result.tasks == results["rm"].tasks for result in results.values())
+    assert {name: result.metrics["missed_deadlines"] for name, result in results.items()} == {
+        "rm": 1, "edf": 0, "dm": 1,
+    }
 
 
-def test_loading_discrete_example_applies_recommended_horizon():
+def test_discrete_example_player_visits_events_in_both_directions():
     app = AppTest.from_file(str(APP), default_timeout=30).run()
-    scenario = next(select for select in app.selectbox if select.label == "Cenário predefinido")
-    scenario.set_value(APP.parent / "examples" / "tarefas_eventos_discretos.json").run()
-    next(button for button in app.button if button.label == "Carregar exemplo").click().run()
+    app.selectbox(key="scenario_setting").set_value("tarefas_eventos_discretos").run()
     assert not app.exception
-    next(button for button in app.button if button.label == "Executar simulação").click().run()
+    assert app.number_input(key="duration_setting").value == 300_000
+    app.button(key="run_simulation").click().run()
     assert not app.exception
     result = app.session_state["result"]
+    assert result.config.algorithm == "edf"
     assert result.config.duration == 300_000
     assert result.clock_times == [0, 1, 100_000, 100_001, 200_000, 200_001, 300_000]
+    assert result.metrics["visited_instants"] == 7
+    assert result.metrics["unit_step_instants"] == 300_001
+    assert result.metrics["processed_events"] == 10
+    assert app.session_state["clock_index"] == 0
+    assert {metric.label: metric.value for metric in app.metric}["Tempo atual"] == "0"
+    assert any(
+        "7 instantes visitados" in caption.value and "300.001 com passo de 1" in caption.value
+        for caption in app.caption
+    )
+
+    for control, index, visible_time in [
+        ("next_event", 1, "1"),
+        ("next_event", 2, "100.000"),
+        ("previous_event", 1, "1"),
+        ("last_event", 6, "300.000"),
+        ("first_event", 0, "0"),
+    ]:
+        app.button(key=control).click().run()
+        assert not app.exception
+        assert app.session_state["clock_index"] == index
+        metrics = {metric.label: metric.value for metric in app.metric}
+        assert metrics["Tempo atual"] == visible_time
+        if index == 2:
+            assert metrics["Salto anterior"] == "+99.999"
+            events = next(
+                table.value for table in app.dataframe
+                if list(table.value.columns) == ["Evento", "Instância", "CPU"]
+            )
+            assert list(zip(events["Evento"], events["Instância"])) == [
+                ("Verificação de deadline", "P-J1"),
+                ("Ativação", "P-J2"),
+                ("Início da execução", "P-J2"),
+            ]
 
 
-def test_app_warns_when_configuration_changes_after_running():
+def test_return_to_setup_preserves_selected_scenario_and_configuration():
     app = AppTest.from_file(str(APP), default_timeout=30).run()
-    next(button for button in app.button if button.label == "Executar simulação").click().run()
-    app.number_input(key="duration_setting").set_value(50).run()
+    app.selectbox(key="scenario_setting").set_value("tarefas_multiprocessador").run()
     assert not app.exception
-    assert any("entradas atuais diferem" in warning.value for warning in app.warning)
-    assert app.session_state["result"].config.duration == 40
+    app.selectbox(key="policy_setting").set_value("drop").run()
+    assert not app.exception
+    app.button(key="run_simulation").click().run()
+    assert not app.exception
+    result = app.session_state["result"]
+    assert (result.config.algorithm, result.config.processors, result.config.duration) == ("rm", 2, 12)
+    assert result.config.deadline_policy == "drop"
+    assert result.metrics["global_utilization"] == 0.75
+
+    app.button(key="back_to_setup").click().run()
+    assert not app.exception
+    assert app.selectbox(key="scenario_setting").value == "tarefas_multiprocessador"
+    assert app.number_input(key="duration_setting").value == 12
+    assert app.selectbox(key="policy_setting").value == "drop"
+    assert not app.button(key="run_simulation").disabled
+
+    app.button(key="run_simulation").click().run()
+    assert not app.exception
+    rerun = app.session_state["result"]
+    assert rerun.tasks == result.tasks
+    assert rerun.config == result.config
 
 
 def test_app_disables_simulation_when_horizon_is_empty():
     app = AppTest.from_file(str(APP), default_timeout=30).run()
     app.number_input(key="duration_setting").set_value(None).run()
     assert not app.exception
-    assert next(button for button in app.button if button.label == "Executar simulação").disabled
+    assert app.button(key="run_simulation").disabled
     assert any("Informe um horizonte" in error.value for error in app.error)
