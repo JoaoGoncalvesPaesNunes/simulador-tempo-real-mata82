@@ -1,220 +1,176 @@
-"""Configuração do caso e execução do simulador em duas telas."""
+"""Interface mínima para o simulador de eventos discretos."""
 
-from dataclasses import asdict, replace
-import json
-from pathlib import Path
+from time import monotonic
 
-import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
-from simulator.engine import SimulationConfig, SimulationEngine
-from simulator.io import tasks_from_csv, tasks_from_json
-from simulator.task import MAX_TIME, Task
-from simulator.validation import hyperperiod, validate_task_set
-from visualization.results_page import render_results
+from simulador import Resultado, Tarefa, simular
 
 
-EXAMPLES = Path(__file__).resolve().parent / "examples"
-CASE_KEYS = (
-    "tarefas_basicas",
-    "tarefas_eventos_discretos",
-    "tarefas_rm_vs_edf",
-    "tarefas_preempcao",
-    "tarefas_deadline_miss",
-    "tarefas_multiprocessador",
-    "tarefas_migracao",
-)
-ALGORITHMS = {"rm": "RM · menor período", "edf": "EDF · menor prazo absoluto"}
-SETTINGS = ("scenario_setting", "algorithm_setting", "processors_setting", "duration_setting", "automatic_setting", "policy_setting")
-TASK_COLUMNS = {"task_id": "Tarefa", "wcet": "WCET", "period": "Período", "deadline": "Deadline", "offset": "Offset"}
+INTERVALO = 2.5
+TAREFAS_INICIAIS = [
+    {"nome": "T1", "c": 1, "t": 4, "d": 4, "o": 0},
+    {"nome": "T2", "c": 2, "t": 6, "d": 6, "o": 0},
+]
 
 
-def tasks_frame(tasks: list[Task]) -> pd.DataFrame:
-    return pd.DataFrame([asdict(task) for task in tasks]).rename(columns=TASK_COLUMNS)
+def inteiro(valor: int) -> str:
+    """Formata um instante em português para exibir no relógio."""
+    return f"{valor:,}".replace(",", ".")
 
 
-def tasks_from_editor(frame: pd.DataFrame) -> list[Task]:
-    """Valida as células sem arredondar valores fracionários."""
-    tasks = []
-    for index, row in frame.dropna(how="all").iterrows():
-        if pd.isna(row["Tarefa"]) or not str(row["Tarefa"]).strip():
-            raise ValueError(f"Linha {index + 1}: informe o nome da tarefa.")
-        values = []
-        for field in ("WCET", "Período", "Deadline", "Offset"):
-            value = row[field]
-            if pd.isna(value) or isinstance(value, bool) or int(value) != value:
-                raise ValueError(f"Linha {index + 1}: {field} deve ser um número inteiro.")
-            values.append(int(value))
-        tasks.append(Task(str(row["Tarefa"]).strip(), *values))
-    validate_task_set(tasks)
-    return tasks
+def tela_configuracao() -> None:
+    st.title("Simulador de escalonamento")
+    entrada = st.session_state.get("entrada", {})
+    col_algoritmo, col_cpus, col_horizonte = st.columns(3)
+    algoritmos = ["RM", "EDF"]
+    algoritmo = col_algoritmo.selectbox(
+        "Algoritmo", algoritmos, index=algoritmos.index(entrada.get("algoritmo", "RM")), key="algoritmo",
+    )
+    cpus = col_cpus.selectbox("Processadores", [1, 2, 3, 4], index=entrada.get("cpus", 1) - 1, key="processadores")
+    horizonte = col_horizonte.number_input(
+        "Horizonte", min_value=1, value=entrada.get("horizonte", 12), step=1, key="horizonte",
+    )
 
-
-def replace_editor(tasks: list[Task]) -> None:
-    state = st.session_state
-    state["task_source"] = tasks_frame(tasks)
-    # Uma nova chave descarta edições do caso que acabou de ser substituído.
-    state["editor_version"] = state.get("editor_version", 0) + 1
-
-
-def apply_case() -> None:
-    state = st.session_state
-    source = (EXAMPLES / f"{state['scenario_setting']}.json").read_text(encoding="utf-8-sig")
-    recommended = SimulationConfig(**json.loads(source)["recommended"])
-    replace_editor(tasks_from_json(source))
-    state.update({
-        "algorithm_setting": recommended.algorithm,
-        "processors_setting": recommended.processors,
-        "duration_setting": recommended.duration,
-        "automatic_setting": False,
-        "policy_setting": recommended.deadline_policy,
-    })
-
-
-def return_to_setup() -> None:
-    state = st.session_state
-    # Widgets da configuração são removidos enquanto a tela de resultado está aberta.
-    state.update(state["saved_settings"])
-    replace_editor(state["result"].tasks)
-    state["playback_next_tick"] = None
-    state["screen"] = "setup"
-
-
-def execute(tasks: list[Task], config: SimulationConfig, compare: bool) -> None:
-    state = st.session_state
-    try:
-        with st.spinner("Simulando os eventos…"):
-            if compare:
-                comparison = {
-                    algorithm: SimulationEngine(tasks, replace(config, algorithm=algorithm)).run()
-                    for algorithm in ALGORITHMS
-                }
-                result = comparison[config.algorithm]
-            else:
-                comparison = None
-                result = SimulationEngine(tasks, config).run()
-    except (ValueError, RuntimeError) as error:
-        st.error(str(error))
-        return
-    state.update({
-        "saved_settings": {key: state[key] for key in SETTINGS},
-        "result": result,
-        "comparison": comparison,
-        "comparison_algorithm": config.algorithm,
-        "clock_index": 0,
-        "playback_next_tick": None,
-        "screen": "results",
-    })
-    st.rerun()
-
-
-def edit_tasks() -> pd.DataFrame:
-    state = st.session_state
-    return st.data_editor(
-        state["task_source"], key=f"tasks_editor_{state['editor_version']}",
-        num_rows="dynamic", hide_index=True, width="stretch",
+    st.subheader("Tarefas")
+    st.caption("Edite as células ou use a última linha para adicionar uma tarefa.")
+    quadro = st.data_editor(
+        entrada.get("tarefas", TAREFAS_INICIAIS), key="tarefas", num_rows="dynamic", hide_index=True, width="stretch",
         column_config={
-            "Tarefa": st.column_config.TextColumn("Tarefa", required=True),
-            "WCET": st.column_config.NumberColumn("Execução (C)", min_value=1, step=1, required=True,
-                                                  help="Quantas unidades de CPU cada instância precisa.", max_value=MAX_TIME),
-            "Período": st.column_config.NumberColumn("Período (T)", min_value=1, step=1, required=True,
-                                                     help="Intervalo entre liberações.", max_value=MAX_TIME),
-            "Deadline": st.column_config.NumberColumn("Prazo (D)", min_value=1, step=1, required=True,
-                                                      help="Prazo contado a partir da liberação.", max_value=MAX_TIME),
-            "Offset": st.column_config.NumberColumn("Offset (O)", min_value=0, step=1, default=0, required=True,
-                                                    help="Instante da primeira liberação.", max_value=MAX_TIME),
+            "nome": st.column_config.TextColumn("Nome", required=True),
+            "c": st.column_config.NumberColumn("Execução (C)", min_value=1, step=1, required=True),
+            "t": st.column_config.NumberColumn("Período (T)", min_value=1, step=1, required=True),
+            "d": st.column_config.NumberColumn("Prazo (D)", min_value=1, step=1, required=True),
+            "o": st.column_config.NumberColumn("Primeira liberação (O)", min_value=0, step=1, default=0, required=True),
         },
     )
 
-
-def advanced_options() -> None:
-    with st.expander("Mais opções"):
-        left, right = st.columns(2)
-        left.checkbox("Usar hiperperíodo automaticamente", key="automatic_setting",
-                      help="Usa o mínimo múltiplo comum dos períodos como horizonte.")
-        right.selectbox("Após perder um prazo", ["continue", "drop"], key="policy_setting",
-                        format_func={"continue": "Continuar a execução", "drop": "Descartar a instância"}.get)
-        uploaded = st.file_uploader("Importar tarefas em CSV", type=["csv"], key="csv_upload")
-        left, right = st.columns(2)
-        if left.button("Importar tarefas", disabled=uploaded is None):
-            try:
-                text = uploaded.getvalue().decode("utf-8-sig")
-                replace_editor(tasks_from_csv(text))
-                st.rerun()
-            except (ValueError, UnicodeError) as error:
-                st.error(f"Não foi possível importar: {error}")
-        right.button("Restaurar o caso selecionado", on_click=apply_case)
-
-
-def configuration_page() -> None:
-    state = st.session_state
-    if state["algorithm_setting"] not in ALGORITHMS:
-        state["algorithm_setting"] = "rm"
-    cases = {key: json.loads((EXAMPLES / f"{key}.json").read_text(encoding="utf-8-sig")) for key in CASE_KEYS}
-    st.caption("UFBA · MATA82")
-    st.title("Simulador de escalonamento")
-    with st.container(border=True, key="setup_panel"):
-        case = st.selectbox("Caso de teste", CASE_KEYS, format_func=lambda key: cases[key]["name"],
-                            key="scenario_setting", on_change=apply_case)
-        st.caption(cases[case]["description"])
-
-        left, middle, right = st.columns([2, 1, 1])
-        algorithm = left.selectbox("Algoritmo", list(ALGORITHMS), format_func=ALGORITHMS.get, key="algorithm_setting")
-        processors = middle.selectbox("Processadores", [1, 2, 3, 4], key="processors_setting")
-        duration = right.number_input("Horizonte", min_value=1, max_value=MAX_TIME, value=None, step=1,
-                                      key="duration_setting", disabled=state["automatic_setting"],
-                                      help="Instante em que a simulação termina.")
-        st.subheader("Tarefas", help="Use a linha vazia para adicionar ou selecione uma linha para remover.")
-        edited = edit_tasks()
-
-        problem = None
+    if st.button("Executar simulação", key="executar", type="primary"):
         try:
-            tasks = tasks_from_editor(edited)
-            if state["automatic_setting"]:
-                duration = hyperperiod(tasks)
-                st.caption(f"Horizonte pelo hiperperíodo · {duration:,}".replace(",", "."))
-            if duration is None:
-                raise ValueError("Informe um horizonte de simulação inteiro.")
-            config = SimulationConfig(algorithm, processors, duration, state["policy_setting"])
-        except (ValueError, TypeError, OverflowError) as error:
-            problem = str(error)
-            st.error(problem)
+            tarefas = [Tarefa(**linha) for linha in quadro]
+            resultado = simular(tarefas, algoritmo.lower(), cpus, horizonte)
+        except (ValueError, TypeError) as erro:
+            st.error(str(erro))
+            return
 
-        first, second = st.columns([2, 1])
-        run = first.button("Executar simulação", key="run_simulation", type="primary", width="stretch", disabled=bool(problem))
-        compare = second.button("Comparar algoritmos", key="run_comparison", width="stretch", disabled=bool(problem))
-        advanced_options()
-        if run or compare:
-            execute(tasks, config, compare)
+        st.session_state.update(
+            entrada={"tarefas": quadro, "algoritmo": algoritmo, "cpus": cpus, "horizonte": horizonte},
+            resultado=resultado,
+            indice=0,
+            proxima_visita=None,
+        )
+        st.rerun()
+
+
+def mover_relogio(indice: int) -> None:
+    st.session_state.update(indice=indice, proxima_visita=None)
+
+
+def alternar_reproducao() -> None:
+    estado = st.session_state
+    estado.proxima_visita = monotonic() + INTERVALO if estado.proxima_visita is None else None
+
+
+def avancar_reproducao(ultimo: int) -> None:
+    """Avança uma posição na lista de eventos quando chega a hora da tela."""
+    estado = st.session_state
+    agendado = estado.proxima_visita
+    agora = monotonic()
+    if agendado is None or agora < agendado:
+        return
+    if estado.indice + 1 >= ultimo:
+        mover_relogio(ultimo)
+    else:
+        estado.indice += 1
+        seguinte = agendado + INTERVALO
+        estado.proxima_visita = seguinte if seguinte > agora else agora + INTERVALO
+
+
+def gantt(resultado: Resultado, tempo: int, cpus: int, horizonte: int) -> go.Figure:
+    """Desenha uma barra por segmento de execução ou ociosidade."""
+    figura = go.Figure()
+    grupos = {}
+    for segmento in resultado.segmentos:
+        grupos.setdefault(segmento.tarefa, []).append(segmento)
+    for tarefa, segmentos in grupos.items():
+        figura.add_bar(
+            name=tarefa or "Ocioso",
+            orientation="h",
+            y=[f"CPU {s.cpu}" for s in segmentos],
+            base=[s.inicio for s in segmentos],
+            x=[s.fim - s.inicio for s in segmentos],
+            text=[s.instancia or "" for s in segmentos],
+            textposition="inside",
+            marker_color="#d5dce5" if tarefa is None else None,
+            customdata=[(s.inicio, s.fim) for s in segmentos],
+            hovertemplate="%{y}<br>[%{customdata[0]}, %{customdata[1]})<extra>%{fullData.name}</extra>",
+        )
+    figura.add_vline(x=tempo, line_dash="dash", line_color="#172b4d")
+    figura.update_layout(
+        barmode="overlay", height=230 + 28 * cpus,
+        margin={"l": 8, "r": 8, "t": 8, "b": 24},
+        xaxis={"title": "Tempo", "range": [0, horizonte]},
+        yaxis={"categoryorder": "array", "categoryarray": [f"CPU {cpu}" for cpu in range(cpus, 0, -1)]},
+        legend={"orientation": "h"},
+    )
+    return figura
+
+
+def tela_resultado(resultado: Resultado) -> None:
+    estado = st.session_state
+    entrada = estado.entrada
+    st.title(f"Resultado · {entrada['algoritmo']}")
+    if st.button("Voltar à configuração", key="voltar"):
+        del estado["resultado"]
+        estado.proxima_visita = None
+        st.rerun()
+
+    st.caption(f"{resultado.concluidas} concluídas · {resultado.perdidos} prazos perdidos")
+    instantes = resultado.instantes
+    ultimo = len(instantes) - 1
+    reproduzindo = estado.proxima_visita is not None
+
+    @st.fragment(run_every=INTERVALO if reproduzindo else None)
+    def relogio() -> None:
+        avancar_reproducao(ultimo)
+        # Atualiza o timer quando a reprodução começa ou termina.
+        if reproduzindo != (estado.proxima_visita is not None):
+            st.rerun()
+
+        indice = estado.indice
+        tempo = instantes[indice]
+        st.subheader(f"Tempo {inteiro(tempo)}")
+        visita = f"Visita {inteiro(indice + 1)} de {inteiro(len(instantes))}"
+        if indice:
+            visita += f" · salto anterior +{inteiro(tempo - instantes[indice - 1])}"
+        st.caption(visita)
+
+        proximo, reproduzir, fim = st.columns(3)
+        proximo.button("Próximo evento", key="proximo_evento", type="primary", disabled=indice == ultimo,
+                       on_click=mover_relogio, args=(min(indice + 1, ultimo),))
+        reproduzir.button("Pausar" if reproduzindo else "Reproduzir 2,5 s", key="reproduzir", disabled=indice == ultimo,
+                          on_click=alternar_reproducao)
+        fim.button("Ir para o fim", key="ir_para_o_fim", disabled=indice == ultimo,
+                   on_click=mover_relogio, args=(ultimo,))
+
+        grafico, eventos = st.columns([3, 2])
+        with grafico:
+            st.plotly_chart(gantt(resultado, tempo, entrada["cpus"], entrada["horizonte"]), key="gantt", width="stretch")
+        with eventos:
+            st.subheader("Eventos do instante")
+            st.text("\n".join(resultado.eventos.get(tempo, [])) or "Nenhum evento.")
+
+    relogio()
 
 
 def main() -> None:
-    st.set_page_config(page_title="Simulador de escalonamento · MATA82", page_icon="⏱️", layout="wide")
-    st.html("""<style>
-        .block-container {max-width: 1100px; padding-top: 1.4rem; padding-bottom: 3rem;}
-        h1, h2, h3 {letter-spacing: -.025em;}
-        [data-testid="stHeading"] h1 {font-size: 2.35rem; padding: .12rem 0 .5rem;}
-        .st-key-setup_panel, .st-key-clock_panel {gap: .65rem;}
-        [data-testid="stMetricValue"] {font-variant-numeric: tabular-nums;}
-    </style>""")
-    state = st.session_state
-    if "screen" not in state:
-        state.update({"screen": "setup", "scenario_setting": CASE_KEYS[0]})
-        apply_case()
-    if state["screen"] == "results" and state["result"].config.algorithm not in ALGORITHMS:
-        return_to_setup()
-    if state["screen"] == "setup":
-        configuration_page()
+    st.set_page_config(page_title="Simulador de escalonamento", layout="wide")
+    resultado = st.session_state.get("resultado")
+    if resultado is None:
+        tela_configuracao()
     else:
-        result = state["result"]
-        comparison = state["comparison"]
-        if comparison:
-            comparison = {name: run for name, run in comparison.items() if name in ALGORITHMS}
-            if state["comparison_algorithm"] not in comparison:
-                state["comparison_algorithm"] = result.config.algorithm
-                state["clock_index"] = 0
-                state["playback_next_tick"] = None
-        render_results(result, comparison, return_to_setup)
+        tela_resultado(resultado)
 
 
 if __name__ == "__main__":

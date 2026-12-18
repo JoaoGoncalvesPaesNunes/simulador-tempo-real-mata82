@@ -1,9 +1,0 @@
-{
-  "name": "Sistema sobrecarregado",
-  "description": "U=1,35 em uma CPU; RM mantém A pontual e deixa as quatro instâncias de B atrasadas em H=20.",
-  "recommended": {"algorithm": "rm", "processors": 1, "duration": 20},
-  "tasks": [
-    {"task_id": "A", "wcet": 3, "period": 4, "deadline": 4, "offset": 0},
-    {"task_id": "B", "wcet": 3, "period": 5, "deadline": 5, "offset": 0}
-  ]
-}

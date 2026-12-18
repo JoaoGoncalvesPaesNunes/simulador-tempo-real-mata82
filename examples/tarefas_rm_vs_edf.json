@@ -1,9 +1,0 @@
-{
-  "name": "Diferença entre RM e EDF",
-  "description": "U=34/35. RM perde o deadline de B-J1 em t=7; EDF cumpre todos em H=35.",
-  "recommended": {"algorithm": "edf", "processors": 1, "duration": 35},
-  "tasks": [
-    {"task_id": "A", "wcet": 2, "period": 5, "deadline": 5, "offset": 0},
-    {"task_id": "B", "wcet": 4, "period": 7, "deadline": 7, "offset": 0}
-  ]
-}

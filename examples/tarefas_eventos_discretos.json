@@ -1,8 +1,0 @@
-{
-  "name": "Saltos do relógio",
-  "description": "C=1 e T=100000: sete instantes visitados no horizonte de 300000 unidades.",
-  "recommended": {"algorithm": "edf", "processors": 1, "duration": 300000},
-  "tasks": [
-    {"task_id": "P", "wcet": 1, "period": 100000, "deadline": 100000, "offset": 0}
-  ]
-}
