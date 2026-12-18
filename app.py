@@ -24,7 +24,7 @@ CASE_KEYS = (
     "tarefas_multiprocessador",
     "tarefas_migracao",
 )
-ALGORITHMS = {"rm": "RM · menor período", "edf": "EDF · menor prazo absoluto", "dm": "DM · menor prazo relativo"}
+ALGORITHMS = {"rm": "RM · menor período", "edf": "EDF · menor prazo absoluto"}
 SETTINGS = ("scenario_setting", "algorithm_setting", "processors_setting", "duration_setting", "automatic_setting", "policy_setting")
 TASK_COLUMNS = {"task_id": "Tarefa", "wcet": "WCET", "period": "Período", "deadline": "Deadline", "offset": "Offset"}
 
@@ -147,6 +147,8 @@ def advanced_options() -> None:
 
 def configuration_page() -> None:
     state = st.session_state
+    if state["algorithm_setting"] not in ALGORITHMS:
+        state["algorithm_setting"] = "rm"
     cases = {key: json.loads((EXAMPLES / f"{key}.json").read_text(encoding="utf-8-sig")) for key in CASE_KEYS}
     st.caption("UFBA · MATA82")
     st.title("Simulador de escalonamento")
@@ -198,10 +200,19 @@ def main() -> None:
     if "screen" not in state:
         state.update({"screen": "setup", "scenario_setting": CASE_KEYS[0]})
         apply_case()
+    if state["screen"] == "results" and state["result"].config.algorithm not in ALGORITHMS:
+        return_to_setup()
     if state["screen"] == "setup":
         configuration_page()
     else:
-        render_results(state["result"], state["comparison"], return_to_setup)
+        result = state["result"]
+        comparison = state["comparison"]
+        if comparison:
+            comparison = {name: run for name, run in comparison.items() if name in ALGORITHMS}
+            if state["comparison_algorithm"] not in comparison:
+                state["comparison_algorithm"] = result.config.algorithm
+                state["clock_index"] = 0
+        render_results(result, comparison, return_to_setup)
 
 
 if __name__ == "__main__":

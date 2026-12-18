@@ -36,14 +36,14 @@ def test_app_compares_algorithms_using_identical_configuration():
     app.button(key="run_comparison").click().run()
     assert not app.exception
     results = app.session_state["comparison"]
-    assert set(results) == {"rm", "edf", "dm"}
+    assert set(results) == {"rm", "edf"}
     assert {
         (result.config.processors, result.config.duration, result.config.deadline_policy)
         for result in results.values()
     } == {(1, 35, "continue")}
     assert all(result.tasks == results["rm"].tasks for result in results.values())
     assert {name: result.metrics["missed_deadlines"] for name, result in results.items()} == {
-        "rm": 1, "edf": 0, "dm": 1,
+        "rm": 1, "edf": 0,
     }
 
 

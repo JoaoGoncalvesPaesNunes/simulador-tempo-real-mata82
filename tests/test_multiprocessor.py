@@ -6,7 +6,7 @@ from simulator.task import Task
 from conftest import assert_schedule_invariants, running_segments
 
 
-@pytest.mark.parametrize("algorithm", ["rm", "edf", "dm"])
+@pytest.mark.parametrize("algorithm", ["rm", "edf"])
 @pytest.mark.parametrize("processors", [1, 2, 3, 4])
 def test_global_scheduling_preserves_execution_invariants(simulate, algorithm, processors):
     tasks = [Task("A", 3, 6, 6), Task("B", 3, 6, 6), Task("C", 2, 8, 8), Task("D", 1, 8, 8)]

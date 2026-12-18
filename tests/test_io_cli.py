@@ -87,6 +87,14 @@ def test_cli_rejects_invalid_arguments():
     assert "Erro:" in completed.stderr
 
 
+def test_cli_help_lists_only_rm_and_edf():
+    completed = subprocess.run([
+        sys.executable, "main.py", "--help",
+    ], cwd=ROOT, capture_output=True, text=True)
+    assert completed.returncode == 0, completed.stderr
+    assert "--algorithm {rm,edf}" in completed.stdout
+
+
 def test_cli_hyperperiod_option(tmp_path):
     output = tmp_path / "resultado.json"
     completed = subprocess.run([

@@ -19,7 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Simulador de eventos discretos para tarefas periódicas de tempo real."
     )
     parser.add_argument("--input", required=True, type=Path, help="Arquivo de tarefas JSON ou CSV.")
-    parser.add_argument("--algorithm", choices=("rm", "edf", "dm"), default="edf", help="Algoritmo (padrão: edf).")
+    parser.add_argument("--algorithm", choices=("rm", "edf"), default="edf", help="Algoritmo (padrão: edf).")
     parser.add_argument("--processors", type=int, default=1, help="Quantidade de processadores (padrão: 1).")
     parser.add_argument("--duration", type=int, default=40, help="Horizonte de simulação (padrão: 40).")
     parser.add_argument("--hyperperiod", action="store_true", help="Usa o MMC dos períodos como horizonte.")

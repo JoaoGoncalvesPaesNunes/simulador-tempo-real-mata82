@@ -27,7 +27,7 @@ Crie um novo motor para repetir a execução. `run()` é intencionalmente de uso
 
 | Arquivo | O que procurar nele |
 |---|---|
-| `app.py` | Formulários, tabela editável, configuração, execução, abas, filtros e downloads |
+| `app.py` | Configuração, tabela editável, importação de tarefas e execução do motor |
 | `main.py` | Argumentos do terminal, chamada ao mesmo motor e exportação |
 | `simulator/__init__.py` | Identificação/exportações do pacote do núcleo |
 | `simulator/task.py` | `Task` e validação dos parâmetros inteiros |
@@ -39,14 +39,14 @@ Crie um novo motor para repetir a execução. `run()` é intencionalmente de uso
 | `simulator/metrics.py` | Fórmulas sobre jobs, segmentos e relógio reais |
 | `simulator/validation.py` | Conjunto de tarefas, limites, MMC, estimativa de jobs, utilização racional exata e análise teórica |
 | `simulator/io.py` | Conversão JSON/CSV e serialização dos resultados |
-| `schedulers/__init__.py` | Seleção de política pelo nome `rm`, `edf` ou `dm` |
+| `schedulers/__init__.py` | Seleção de política pelo nome `rm` ou `edf` |
 | `schedulers/base.py` | Interface abstrata `Scheduler` e seleção ordenada |
 | `schedulers/rate_monotonic.py` | Chave de prioridade por período |
 | `schedulers/earliest_deadline_first.py` | Chave de prioridade por deadline absoluto |
-| `schedulers/deadline_monotonic.py` | Chave de prioridade por deadline relativo |
 | `visualization/__init__.py` | Identificação do pacote gráfico |
 | `visualization/gantt.py` | Barras a partir dos segmentos e marcadores das ocorrências |
 | `visualization/charts.py` | Gráficos do relógio, ocupação e comparação |
+| `visualization/results_page.py` | Relógio interativo, comparação de RM e EDF, registro, métricas e downloads |
 | `examples/*.json` e `examples/tarefas.csv` | Entradas reproduzíveis |
 | `examples/README.md` | Configurações e resultados calculados manualmente |
 | `tests/test_*.py` | Casos automatizados que verificam o comportamento |
@@ -179,7 +179,7 @@ Uma tupla menor representa prioridade maior. RM retorna:
 return (job.task.period, job.release_time, job.task.task_id, job.number)
 ```
 
-EDF usa `job.absolute_deadline` no primeiro campo; DM usa `job.task.deadline`. Os demais campos garantem desempate determinístico. Usar liberação no desempate de RM não altera sua prioridade principal fixa por período.
+EDF usa `job.absolute_deadline` no primeiro campo. Os demais campos garantem desempate determinístico. Em RM, o período continua sendo o primeiro critério, seguido pelo instante de liberação e pelos demais desempates.
 
 O motor não precisa conhecer a fórmula de cada algoritmo. Para adicionar outra política, implemente uma subclasse e registre seu nome em `get_scheduler`. Isso mantém a política separada da atualização dos processadores e do relógio.
 
@@ -219,9 +219,9 @@ Um exemplo de espera: job liberado em 0, concluído em 6 e que executou 4 unidad
 
 ## 12. Interface e Gantt
 
-`app.py` mantém entradas e resultados em `st.session_state` para sobreviver às reexecuções naturais do Streamlit. Ao clicar em executar, cria um novo motor. Ao comparar, cria três motores com as mesmas tarefas, CPUs, horizonte e política. Resultados armazenados identificam sua configuração; alterações posteriores nas entradas exigem nova execução.
+`app.py` guarda entradas e resultados em `st.session_state`. **Executar simulação** cria um motor para a política selecionada. **Comparar algoritmos** cria um para RM e outro para EDF com as mesmas tarefas, CPUs, horizonte e política de atrasos.
 
-Ao carregar um exemplo, os metadados `recommended` atualizam suas configurações. Um retrato das entradas permite avisar quando o resultado armazenado corresponde a outros valores. A interface desabilita a execução de um horizonte sem ativações para orientar o usuário; o motor suporta a ociosidade total e tem teste específico para ela.
+Ao escolher um caso, `apply_case` usa os metadados `recommended` para preencher a configuração. Ao voltar do resultado, `return_to_setup` restaura as tarefas e configurações usadas. Em `visualization/results_page.py`, os botões movem o índice em `result.clock_times`, e `render_timeline` posiciona o cursor no Gantt.
 
 Em `build_gantt`, cada barra horizontal usa `base=segment.start` e duração `segment.end-segment.start`. A linha da CPU é o eixo vertical. Não é preciso criar um ponto para 0, outro para 1 e assim por diante. Uma barra pode representar 99999 unidades sem aumentar o número de objetos pela duração.
 
@@ -241,6 +241,6 @@ Há três níveis de verificação:
 
 Testes de invariantes verificam ausência de sobreposição por job/CPU, execução depois da liberação e execução total limitada a C. Testes manuais verificam barras específicas, tornando a expectativa independente de outra execução do mesmo algoritmo. O teste do grande salto confere a lista de visitas, mostrando que o relógio não percorreu todos os inteiros.
 
-`test_reference_model.py` acrescenta um oráculo independente: uma implementação pequena de referência que visita cada inteiro exclusivamente dentro dos testes. Com semente fixa 8242, ela gera 30 cenários para cada combinação de três algoritmos e duas políticas, totalizando 180 cenários reproduzíveis com uma a quatro CPUs. Compara o conjunto de jobs selecionados em cada intervalo, conclusões, restantes e perdas. Essa referência não usa o heap nem as versões do motor e não é chamada pela aplicação. Seu avanço unitário é deliberado para verificar o motor de eventos; não faz parte da implementação submetida como simulador.
+`test_reference_model.py` contém um modelo de referência que visita cada inteiro exclusivamente dentro dos testes. Com semente fixa 8242, o teste roda 30 cenários por combinação de RM ou EDF com continuar ou descartar. São 120 execuções de cenário com uma a quatro CPUs. O teste compara o conjunto de jobs selecionados em cada intervalo, conclusões, restantes e perdas. O modelo de referência tem sua própria implementação, baseada em avanços unitários.
 
 Execute `.venv\Scripts\python.exe -m pytest -v` para reproduzir a validação. Consulte [VALIDACAO_DOS_RESULTADOS.md](VALIDACAO_DOS_RESULTADOS.md) para resultados realmente obtidos, nomes dos casos e rastreabilidade.

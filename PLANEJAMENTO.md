@@ -3,7 +3,7 @@
 Projeto MATA82/UFBA, desenvolvido diretamente nesta pasta. Não havia código ou materiais de aula na pasta no início.
 
 1. Motor independente de bibliotecas gráficas: entidades, fila heapq e relógio que salta entre eventos.
-2. Políticas RM, EDF e DM independentes do motor; seleção global preemptiva em CPUs idênticas.
+2. Políticas RM e EDF independentes do motor, com seleção global preemptiva em CPUs idênticas.
 3. Métricas, entradas/saídas JSON/CSV e testes com resultados manuais.
 4. Interface Streamlit, Gantt Plotly, comparação e exportação.
 5. CLI, scripts Windows, documentação didática e revisão final com testes executados.
@@ -25,7 +25,7 @@ Projeto MATA82/UFBA, desenvolvido diretamente nesta pasta. Não havia código ou
 
 Relógio inicia em 0. Ativações em [0,H); conclusões e deadlines em H são processados. No mesmo instante: conclusão, deadline, liberação, encerramento; uma única decisão depois do lote. Eventos de conclusão obsoletos são descartados antes de avançar o relógio. Jobs atrasados continuam por padrão; `drop` descarta no deadline. Conclusão exatamente no deadline é pontual.
 
-Desempates: prioridade principal, ativação, identificador da tarefa e número do job. RM prioriza período, DM deadline relativo, EDF deadline absoluto. Jobs selecionados que já executam mantêm sua CPU. Os demais usam primeiro a CPU anterior livre, depois a menor CPU livre. Migração conta somente quando um job que já executou troca de CPU; custo zero.
+RM prioriza o menor período e EDF prioriza o menor deadline absoluto. O desempate usa o instante de ativação, o identificador da tarefa e o número do job. Jobs selecionados que já executam mantêm sua CPU. Os demais usam primeiro a CPU anterior livre, depois a menor CPU livre. Uma migração ocorre quando um job que já executou troca de CPU e tem custo zero no modelo.
 
 Taxa de cumprimento: jobs com deadline absoluto <= H que concluíram no prazo / total de jobs ativados com deadline <= H. Jobs com deadline futuro são separados. Espera: tempo observado desde ativação até conclusão/descarte/horizonte, menos execução efetiva, média sobre todos os jobs ativados. Resposta usa somente concluídos.
 

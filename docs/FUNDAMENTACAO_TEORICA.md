@@ -40,11 +40,7 @@ Prioridade fixa depende de uma propriedade da tarefa e permanece igual entre sua
 
 No código, todas as tarefas são independentes, sem bloqueio e com preempção permitida. A análise clássica da aplicação usa uma condição conservadora adicional: offsets iguais a zero. Quando os critérios de aplicabilidade não forem satisfeitos, a interface deve informar a razão em vez de aplicar automaticamente as fórmulas como garantias.
 
-## Deadline Monotonic
-
-**Deadline Monotonic** favorece o menor deadline relativo. RM e DM coincidem quando `D=T` para todas as tarefas. Para deadlines distintos dos períodos, as ordens podem diferir. A justificativa clássica de DM como atribuição ótima de prioridades fixas pressupõe o modelo uniprocessado apropriado com deadlines restritos; não é uma garantia para deadlines arbitrários ou escalonamento global. Referência: [Audsley, Burns, Richardson e Wellings, 1991](https://www.sciencedirect.com/science/article/pii/S1474667017512835).
-
-Exemplo próprio: A tem `C=1,T=4,D=4`; B tem `C=1,T=8,D=2`. RM prefere A por seu período; DM prefere B por seu deadline relativo. EDF compara os prazos absolutos dos jobs disponíveis, podendo mudar a ordem conforme suas liberações.
+Se A tem `C=1, T=4, D=4` e B tem `C=1, T=8, D=2`, RM dá prioridade a A pelo menor período. Se ambas liberam um job em `t=0`, EDF escolhe B porque seu deadline absoluto é 2, frente ao deadline 4 de A.
 
 ## Utilização teórica e utilização observada
 
