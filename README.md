@@ -1,6 +1,6 @@
 # Simulador de eventos discretos para sistemas em tempo real
 
-Projeto acadêmico da disciplina **MATA82 — Sistemas em Tempo Real, Universidade Federal da Bahia (UFBA)**. Recebe tarefas periódicas, gera suas instâncias e mostra o escalonamento preemptivo global em um ou mais processadores idênticos, usando **Rate Monotonic (RM)**, **Earliest Deadline First (EDF)** e **Deadline Monotonic (DM)**.
+Projeto acadêmico da disciplina **MATA82 — Sistemas em Tempo Real, Universidade Federal da Bahia (UFBA)**. Recebe tarefas periódicas, gera suas instâncias e mostra o escalonamento preemptivo global em um ou mais processadores idênticos, usando **Rate Monotonic (RM)** e **Earliest Deadline First (EDF)**.
 
 **Integrante 1:** [preencher]  
 **Integrante 2:** [preencher]  
@@ -53,13 +53,13 @@ O endereço local, normalmente `http://localhost:8501`, aparece no terminal. Par
 
 ## Utilização
 
-Na tela de configuração, escolha um dos sete cenários no seletor **Caso de teste**. A escolha preenche as tarefas, o algoritmo, o número de processadores e o horizonte recomendados. Você pode editar esses valores antes de rodar. **Mais opções** reúne importação JSON/CSV, hiperperíodo e política de atrasos.
+Na tela de configuração, escolha um dos sete cenários no seletor **Caso de teste**. A escolha preenche as tarefas, o algoritmo, o número de processadores e o horizonte recomendados. Você pode editar esses valores antes de rodar. **Mais opções** reúne importação de tarefas em CSV, hiperperíodo e política de atrasos.
 
-Clique em **Executar simulação** para abrir **Resultado da simulação**. No painel **Relógio de eventos**, use **Início**, **Anterior**, **Próximo evento** e **Fim** para percorrer os instantes visitados pelo motor. O cursor do Gantt acompanha o tempo selecionado. Ative **Ver detalhes e exportação** para consultar o registro completo e as métricas ou baixar os dados. Use **Voltar à configuração** para ajustar as entradas preservadas e rodar novamente.
+Clique em **Executar simulação** para abrir **Resultado da simulação**. No **Relógio de eventos**, use **Início**, **Anterior**, **Próximo evento** ou **Ir para o fim** para navegar manualmente. **Reproduzir 2,5 s** mostra um instante calculado a cada 2,5 segundos de tela. **Pausar** interrompe a reprodução para examinar o Gantt e os eventos daquela visita. Ative **Ver detalhes e exportação** para consultar ou baixar os resultados. **Voltar à configuração** preserva as entradas.
 
-Escolha **Saltos do relógio** para ver sete instantes visitados em um horizonte de 300.000 unidades. No cenário **Diferença entre RM e EDF**, clique em **Comparar algoritmos** para rodar RM, EDF e DM com as mesmas entradas. Selecione **Algoritmo em exibição** para alternar o relógio, o Gantt e os eventos mostrados. RM e DM perdem o prazo da primeira instância de B em `t=7`. EDF atende todos os prazos avaliados no horizonte do exemplo. Confira as contas e sequências dos sete cenários em [examples/README.md](examples/README.md).
+Escolha **Saltos do relógio** para ver sete instantes visitados em um horizonte de 300.000 unidades. No cenário **Diferença entre RM e EDF**, clique em **Comparar algoritmos** para rodar as duas políticas com as mesmas entradas. Selecione **Algoritmo em exibição** para alternar o relógio, o Gantt e os eventos mostrados. RM perde o prazo da primeira instância de B em `t=7`. EDF atende todos os prazos avaliados no horizonte do exemplo. Confira as contas e sequências dos sete cenários em [examples/README.md](examples/README.md).
 
-O passo a passo das duas telas está no [guia de utilização](docs/GUIA_DE_UTILIZACAO.md). O [guia de apresentação em PDF da interface anterior](output/pdf/Guia_de_apresentacao_MATA82.pdf) mantém o roteiro de cinco minutos e as capturas da versão publicada na branch `main`.
+O passo a passo das duas telas está no [guia de utilização](docs/GUIA_DE_UTILIZACAO.md). O roteiro de cinco minutos e as capturas da interface atual estão no [guia de apresentação em PDF](output/pdf/Guia_de_apresentacao_MATA82.pdf).
 
 Para executar sem abrir a interface:
 
@@ -73,16 +73,16 @@ Veja todas as opções da CLI:
 .venv\Scripts\python.exe main.py --help
 ```
 
-JSON aceita uma lista de tarefas ou um objeto com a chave `tasks`. CSV usa as colunas `task_id,wcet,period,deadline,offset`. Veja [examples/tarefas.csv](examples/tarefas.csv). Resultados, métricas, eventos e segmentos podem ser exportados pela interface; a CLI também oferece exportação.
+A CLI aceita JSON com uma lista de tarefas ou um objeto com a chave `tasks`. A interface e a CLI importam CSV com as colunas `task_id,wcet,period,deadline,offset`. Resultados e métricas continuam disponíveis para exportação em JSON. Veja o [CSV de exemplo](examples/tarefas.csv).
 
 ## Funcionalidades
 
-- Cadastro editável de tarefas e importação/exportação JSON e CSV.
-- RM, EDF e DM, com preempção, desempate determinístico e uma fila global de jobs.
+- Cadastro editável de tarefas, importação CSV na interface e exportação JSON/CSV.
+- RM e EDF com preempção, desempate determinístico e uma fila global de jobs.
 - De uma a quatro CPUs na interface; execução paralela de jobs distintos e migração quando necessária.
 - Políticas de continuar jobs atrasados ou descartá-los no deadline.
 - Gantt construído a partir de segmentos, com ociosidade, deadlines e ocorrências de escalonamento.
-- Navegação por instantes de evento com cursor no Gantt, registro e comparação com passos unitários.
+- Navegação manual ou reprodução dos instantes de evento, com cursor no Gantt e comparação com passos unitários.
 - Métricas de resposta, espera, prazos, ocupação, preempções, migrações e eventos processados.
 - Análise teórica com verificação das hipóteses e hiperperíodo calculado por MMC.
 - Cenários didáticos, interface de linha de comando e testes automatizados.
@@ -91,13 +91,15 @@ JSON aceita uma lista de tarefas ou um objeto com a chave `tasks`. CSV usa as co
 
 O motor mantém eventos futuros de liberação, conclusão, deadline e encerramento em uma fila `heapq`. Em cada iteração, identifica o menor instante válido da fila, desconta das execuções o intervalo decorrido e move o relógio diretamente para esse instante. Não percorre cada unidade temporal. Eventos de conclusão invalidados por preempção são removidos antes de determinar o próximo instante.
 
+Para mostrar o requisito central ao professor, procure `EVENTOS DISCRETOS` dentro de `SimulationEngine.run` em [simulator/engine.py](simulator/engine.py). Os segundos do controle de reprodução definem apenas o ritmo de exibição dos instantes calculados.
+
 Uma tarefa com `C=1`, `T=D=100000`, `O=0` e horizonte `300000` leva o relógio por `0 → 1 → 100000 → 100001 → 200000 → 200001 → 300000`, em vez de visitar todos os inteiros do intervalo. O teste específico verifica a sequência; [docs/ARQUITETURA.md](docs/ARQUITETURA.md) descreve o mecanismo.
 
 No mesmo instante, o motor trata **conclusões, deadlines, liberações e encerramento**, nessa ordem, e só então decide o escalonamento. Uma conclusão no próprio deadline é pontual. Há liberações em `[0,H)` e processamento de conclusões e deadlines em `H`.
 
 ## Algoritmos e métricas
 
-RM atribui prioridade fixa ao menor período. DM atribui prioridade fixa ao menor deadline relativo. EDF escolhe o menor deadline absoluto entre os jobs prontos. O motor é compartilhado e as políticas estão em classes separadas em `schedulers/`.
+RM atribui prioridade fixa ao menor período. EDF escolhe o menor deadline absoluto entre os jobs prontos. As duas políticas compartilham o motor e estão em classes separadas em `schedulers/`.
 
 A taxa de cumprimento considera somente os jobs ativados cujo deadline absoluto ocorre até o horizonte. Jobs com deadline posterior são apresentados separadamente. O tempo de resposta médio usa somente concluídos; a espera média considera o tempo observado de todos os jobs, até conclusão, descarte ou horizonte. Definições completas e hipóteses estão em [docs/FUNDAMENTACAO_TEORICA.md](docs/FUNDAMENTACAO_TEORICA.md).
 
@@ -114,7 +116,7 @@ A taxa de cumprimento considera somente os jobs ativados cujo deadline absoluto 
 ├── executar.bat              # Inicialização da interface
 ├── PLANEJAMENTO.md            # Decisões e contrato dos módulos
 ├── simulator/                # Entidades, eventos, motor, métricas, validação e E/S
-├── schedulers/               # Interface de políticas e implementações RM/EDF/DM
+├── schedulers/               # Interface de políticas e implementações RM e EDF
 ├── visualization/            # Gantt e gráficos dos resultados reais
 ├── examples/                 # Entradas JSON/CSV e resultados manuais esperados
 ├── tests/                    # Testes automatizados
@@ -131,7 +133,7 @@ O núcleo depende somente da biblioteca padrão. Streamlit cuida da interface; P
 
 Os testes incluem sequências calculadas manualmente, eventos simultâneos, conclusão no deadline, invalidação de conclusões antigas, jobs sobrepostos, invariantes em múltiplas CPUs e saltos de 100 mil unidades. O registro da execução real e a matriz de rastreabilidade estão em [docs/VALIDACAO_DOS_RESULTADOS.md](docs/VALIDACAO_DOS_RESULTADOS.md).
 
-O registro da versão anterior, em 14/12/2026, indica **116 testes aprovados em 6,22 segundos** no Windows com Python 3.14.2, incluindo AppTest. Nessa validação, os dois scripts `.bat` foram executados e o servidor Streamlit respondeu HTTP 200 à verificação local de saúde.
+A execução de 18/12/2026 no Windows com Python 3.14.2 registrou **110 testes aprovados em 7,84 segundos**. O [relatório JUnit](docs/resultado_testes.xml) reúne os casos executados.
 
 Há também um modelo de referência independente, restrito aos testes, que usa passos unitários em cenários pequenos para confrontar a seleção e os resultados do motor de eventos. Esse modelo não é utilizado pela aplicação e não participa de sua simulação.
 

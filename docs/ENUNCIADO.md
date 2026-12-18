@@ -20,7 +20,7 @@ Disciplina: **MATA82 — Sistemas em Tempo Real, Universidade Federal da Bahia**
 
 ## Extensões solicitadas para este projeto
 
-Interface Streamlit em português, algoritmos RM/EDF/DM, de uma a quatro CPUs na interface, importação/exportação JSON/CSV, Gantt interativo, logs e evidências dos saltos do relógio, métricas, comparação, exemplos, CLI, scripts Windows, testes e documentação didática para compreensão e apresentação pelos integrantes.
+Interface Streamlit em português, algoritmos RM e EDF, de uma a quatro CPUs na interface, importação e exportação JSON/CSV, Gantt interativo, logs e evidências dos saltos do relógio, métricas, comparação, exemplos, CLI, scripts Windows, testes e documentação didática para compreensão e apresentação pelos integrantes.
 
 Essas extensões complementam o enunciado; o avanço por eventos é o requisito central. A [matriz de rastreabilidade](VALIDACAO_DOS_RESULTADOS.md) relaciona implementação e testes.
 

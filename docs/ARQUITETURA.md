@@ -7,7 +7,7 @@ flowchart TD
     INPUT[JSON / CSV / tabela editável] --> VALID[Validação de tarefas]
     VALID --> TASK[Task: especificação periódica]
     TASK --> ENGINE[SimulationEngine]
-    POLICY[RM / EDF / DM] --> ENGINE
+    POLICY[RM / EDF] --> ENGINE
     ENGINE <--> QUEUE[EventQueue: heapq]
     ENGINE --> JOB[Jobs e processadores]
     ENGINE --> RESULT[SimulationResult]
@@ -17,7 +17,7 @@ flowchart TD
     RESULT --> CLI[CLI e exportação JSON/CSV]
 ```
 
-O motor não importa Streamlit nem Plotly. Ele conhece tarefas, jobs, CPUs e uma interface de política de prioridades. A GUI e a CLI apenas constroem as entradas, chamam o mesmo motor e apresentam os resultados. RM, EDF e DM não implementam relógios próprios.
+O motor conhece tarefas, jobs, CPUs e uma interface de política de prioridades. Tanto a GUI quanto a CLI constroem as entradas, chamam o mesmo motor e apresentam os resultados. RM e EDF compartilham o mecanismo de relógio.
 
 ## Entidades
 

@@ -38,7 +38,7 @@ Cada linha da tabela representa uma tarefa periódica. Edite as células, adicio
 
 Você pode usar WCET maior que o período ou o deadline para representar sobrecarga. O motor aceita até 200 tarefas e 50.000 instâncias previstas. Os parâmetros temporais e o horizonte podem chegar a `10^12` unidades.
 
-Na mesma tela, ajuste **Algoritmo**, **Processadores** e **Horizonte**. Use **Executar simulação** para rodar a política escolhida ou **Comparar algoritmos** para rodar RM, EDF e DM com as mesmas entradas.
+Na mesma tela, ajuste **Algoritmo**, **Processadores** e **Horizonte**. Use **Executar simulação** para rodar a política escolhida ou **Comparar algoritmos** para rodar RM e EDF com as mesmas entradas.
 
 ## Mais opções
 
@@ -46,16 +46,7 @@ Em **Mais opções**, o campo **Após perder um prazo** define o tratamento das 
 
 Marque **Usar hiperperíodo automaticamente** para calcular o horizonte pelo mínimo múltiplo comum dos períodos. Se o limite de quantidade de instâncias impedir a execução, ajuste o horizonte ou o conjunto de tarefas. Use **Restaurar o caso selecionado** para recuperar as tarefas e configurações recomendadas.
 
-Em **Importar tarefas em JSON ou CSV**, selecione o arquivo e clique em **Importar tarefas**. O JSON pode conter uma lista neste formato.
-
-```json
-[
-  {"task_id": "T1", "wcet": 1, "period": 4, "deadline": 4, "offset": 0},
-  {"task_id": "T2", "wcet": 2, "period": 5, "deadline": 5, "offset": 0}
-]
-```
-
-Um objeto com essa lista na chave `tasks` também é aceito. Um arquivo CSV pode ter este formato.
+Em **Mais opções**, selecione o arquivo no campo **Importar tarefas em CSV** e clique em **Importar tarefas**. Um arquivo de tarefas pode ter este formato.
 
 ```csv
 task_id,wcet,period,deadline,offset
@@ -63,11 +54,13 @@ T1,1,4,4,0
 T2,2,5,5,0
 ```
 
-Use UTF-8 para preservar acentos. A validação sinaliza identificadores repetidos, campos obrigatórios ausentes, números fracionários e parâmetros inválidos. Para reutilizar um conjunto, exporte as tarefas como JSON ou CSV e importe o arquivo em outra execução.
+Use UTF-8 para preservar acentos. A validação sinaliza identificadores repetidos, campos obrigatórios ausentes, números fracionários e parâmetros inválidos. Para voltar a usar um conjunto pela interface, exporte **Tarefas (CSV)** e importe o arquivo em outra execução. O formato JSON continua disponível nos casos predefinidos, na CLI e nos downloads.
 
 ## Percorrer o resultado
 
-Em **Resultado da simulação**, use o **Relógio de eventos** para percorrer os instantes calculados pelo motor. **Início** vai ao primeiro instante, **Anterior** recua uma visita, **Próximo evento** vai ao instante seguinte e **Fim** leva ao encerramento. Se vários eventos ocorrem no mesmo instante, o painel mostra os registros juntos.
+Em **Resultado da simulação**, use o **Relógio de eventos** para percorrer os instantes calculados pelo motor. **Início** vai ao primeiro instante, **Anterior** recua uma visita, **Próximo evento** vai ao instante seguinte e **Ir para o fim** vai ao encerramento. Os eventos simultâneos aparecem juntos na mesma visita.
+
+**Reproduzir 2,5 s** avança um instante calculado a cada 2,5 segundos de tela. Use **Pausar** para examinar uma visita. A reprodução também para ao usar um controle manual, trocar o algoritmo em exibição, voltar à configuração ou chegar ao fim.
 
 O tempo atual e os saltos anterior e próximo ajudam a relacionar os eventos ao cursor do Gantt. O comparativo de visitas mostra quantos instantes o motor percorreu e quantas visitas uma contagem unitária de 0 até o horizonte faria. **Voltar à configuração** preserva as entradas para ajustar ou repetir o caso.
 
@@ -89,13 +82,13 @@ Em **Instâncias, métricas e exportação**, as abas **Instâncias** e **Métri
 
 Escolha **Diferença entre RM e EDF**, mantenha a política de continuar e clique em **Comparar algoritmos**. O caso usa uma CPU e horizonte 35. A tarefa A tem período 5 e a tarefa B tem período 7, ambos iguais a seus deadlines relativos.
 
-Na tela **Comparação de algoritmos**, a tabela resume as três execuções. Em **Algoritmo em exibição**, escolha a política cujo relógio, Gantt e eventos deseja consultar. A mudança volta o relógio ao início daquele resultado.
+Na tela **Comparação de algoritmos**, a tabela resume as duas execuções. Em **Algoritmo em exibição**, escolha a política cujo relógio, Gantt e eventos deseja consultar. A mudança volta o relógio ao início daquele resultado.
 
-Compare os resultados em `t=5`. RM e DM dão prioridade a A e interrompem B-J1. Essa instância perde seu prazo em `t=7`. EDF mantém B-J1 porque seu deadline absoluto é 7 e o de A-J2 é 10. B-J1 termina em `t=6`. No horizonte do caso, RM e DM registram uma perda cada, e EDF atende todos os deadlines avaliados.
+Compare os resultados em `t=5`. RM dá prioridade a A e interrompe B-J1. Essa instância perde seu prazo em `t=7`. EDF mantém B-J1 porque seu deadline absoluto é 7 e o de A-J2 é 10. B-J1 termina em `t=6`. No horizonte do caso, RM registra uma perda e EDF atende todos os deadlines avaliados.
 
 ## Exportar e utilizar a CLI
 
-Ative **Ver detalhes e exportação**, abra **Instâncias, métricas e exportação** e entre na aba **Exportação**. Escolha a opção em **Dados para baixar** e clique em **Baixar arquivo**. O JSON completo preserva a configuração usada e o CSV permite abrir os dados como tabela. Um segmento ocioso tem os identificadores de tarefa e instância vazios. Na comparação, **Comparação completa (JSON)** inclui as três execuções.
+Ative **Ver detalhes e exportação**, abra **Instâncias, métricas e exportação** e entre na aba **Exportação**. Escolha a opção em **Dados para baixar** e clique em **Baixar arquivo**. O JSON completo preserva a configuração usada e o CSV permite abrir os dados como tabela. Um segmento ocioso tem os identificadores de tarefa e instância vazios. Na comparação, **Comparação completa (JSON)** inclui as duas execuções.
 
 A CLI usa os parâmetros fornecidos no comando. Este exemplo roda EDF com duas CPUs até o instante 40 e mostra como consultar a ajuda.
 
@@ -110,4 +103,4 @@ Para executar os testes, use o Python do ambiente virtual.
 .venv\Scripts\python.exe -m pytest -v
 ```
 
-O [guia de apresentação em PDF da interface anterior](../output/pdf/Guia_de_apresentacao_MATA82.pdf) traz o roteiro de cinco minutos e capturas da versão publicada na branch `main`.
+O roteiro de cinco minutos e as capturas desta interface estão no [guia de apresentação em PDF](../output/pdf/Guia_de_apresentacao_MATA82.pdf).

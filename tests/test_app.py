@@ -7,6 +7,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from app import tasks_from_editor
+from visualization import results_page
 
 
 APP = Path(__file__).resolve().parents[1] / "app.py"
@@ -36,14 +37,14 @@ def test_app_compares_algorithms_using_identical_configuration():
     app.button(key="run_comparison").click().run()
     assert not app.exception
     results = app.session_state["comparison"]
-    assert set(results) == {"rm", "edf", "dm"}
+    assert set(results) == {"rm", "edf"}
     assert {
         (result.config.processors, result.config.duration, result.config.deadline_policy)
         for result in results.values()
     } == {(1, 35, "continue")}
     assert all(result.tasks == results["rm"].tasks for result in results.values())
     assert {name: result.metrics["missed_deadlines"] for name, result in results.items()} == {
-        "rm": 1, "edf": 0, "dm": 1,
+        "rm": 1, "edf": 0,
     }
 
 
@@ -91,6 +92,68 @@ def test_discrete_example_player_visits_events_in_both_directions():
                 ("Ativação", "P-J2"),
                 ("Início da execução", "P-J2"),
             ]
+
+
+def test_automatic_playback_waits_pauses_and_stops(monkeypatch):
+    now = 100.0
+    monkeypatch.setattr(results_page, "monotonic", lambda: now)
+    app = AppTest.from_file(str(APP), default_timeout=30).run()
+    app.selectbox(key="scenario_setting").set_value("tarefas_eventos_discretos").run()
+    app.button(key="run_simulation").click().run()
+    assert not app.exception
+    assert app.session_state["clock_index"] == 0
+    assert app.session_state["playback_next_tick"] is None
+
+    app.button(key="toggle_playback").click().run()
+    assert not app.exception
+    assert app.session_state["playback_next_tick"] == 102.5
+    assert "Pausar" in app.button(key="toggle_playback").label
+
+    for now, index, visible_time in [
+        (102.49, 0, "0"),
+        (102.5, 1, "1"),
+        (104.99, 1, "1"),
+        (105.0, 2, "100.000"),
+    ]:
+        app.run()
+        assert not app.exception
+        assert app.session_state["clock_index"] == index
+        assert {metric.label: metric.value for metric in app.metric}["Tempo atual"] == visible_time
+
+    app.button(key="toggle_playback").click().run()
+    assert not app.exception
+    assert app.session_state["playback_next_tick"] is None
+    now = 130.0
+    app.run()
+    assert not app.exception
+    assert app.session_state["clock_index"] == 2
+
+    app.button(key="toggle_playback").click().run()
+    assert not app.exception
+    assert app.session_state["playback_next_tick"] == 132.5
+    app.button(key="last_event").click().run()
+    assert not app.exception
+    assert app.session_state["clock_index"] == 6
+    assert app.session_state["playback_next_tick"] is None
+
+    app.button(key="previous_event").click().run()
+    assert not app.exception
+    assert app.session_state["clock_index"] == 5
+    app.button(key="toggle_playback").click().run()
+    assert not app.exception
+    now = 132.5
+    app.run()
+    assert not app.exception
+    assert app.session_state["clock_index"] == 6
+    assert app.session_state["playback_next_tick"] is None
+    assert {metric.label: metric.value for metric in app.metric}["Tempo atual"] == "300.000"
+
+
+def test_app_upload_accepts_only_csv():
+    app = AppTest.from_file(str(APP), default_timeout=30).run()
+    assert not app.exception
+    assert len(app.file_uploader) == 1
+    assert [extension.lstrip(".") for extension in app.file_uploader[0].allowed_type] == ["csv"]
 
 
 def test_return_to_setup_preserves_selected_scenario_and_configuration():

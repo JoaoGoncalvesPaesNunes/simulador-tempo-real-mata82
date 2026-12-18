@@ -39,7 +39,6 @@ def reference_schedule(tasks, algorithm, processors, horizon, policy):
             _, job = item
             priority = {
                 "rm": job["task"].period,
-                "dm": job["task"].deadline,
                 "edf": job["deadline"],
             }[algorithm]
             return priority, job["release"], job["task"].task_id, job["number"]
@@ -53,7 +52,7 @@ def reference_schedule(tasks, algorithm, processors, horizon, policy):
     return jobs, selected_by_time
 
 
-@pytest.mark.parametrize("algorithm", ["rm", "edf", "dm"])
+@pytest.mark.parametrize("algorithm", ["rm", "edf"])
 @pytest.mark.parametrize("policy", ["continue", "drop"])
 def test_event_engine_matches_independent_reference(algorithm, policy):
     randomizer = random.Random(8242)

@@ -6,7 +6,7 @@ from simulator.task import Task
 from conftest import assert_schedule_invariants, running_segments
 
 
-@pytest.mark.parametrize("algorithm", ["rm", "edf", "dm"])
+@pytest.mark.parametrize("algorithm", ["rm", "edf"])
 def test_basic_hand_calculated_schedule(simulate, algorithm):
     result = simulate([Task("T1", 1, 4, 4), Task("T2", 1, 6, 6), Task("T3", 1, 12, 12)],
                       algorithm=algorithm, duration=12)

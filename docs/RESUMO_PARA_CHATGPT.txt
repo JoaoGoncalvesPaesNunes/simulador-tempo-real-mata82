@@ -13,7 +13,7 @@ Integrantes e professor são campos para preenchimento posterior; nenhum nome fo
 
 2. OBJETIVO E ESTADO
 
-Aplicação local funcional que recebe tarefas periódicas, gera jobs independentes e calcula escalonamentos globais preemptivos com RM, EDF ou DM em CPUs idênticas. A interface Streamlit está em português. A mesma implementação do motor serve à GUI, à CLI e aos testes.
+Aplicação local que recebe tarefas periódicas, gera jobs independentes e calcula escalonamentos globais preemptivos com RM ou EDF em CPUs idênticas. A interface Streamlit está em português. A mesma implementação do motor serve à GUI, à CLI e aos testes.
 
 Foram implementados cadastro editável, importação e exportação JSON/CSV, Gantt, logs, métricas, comparação de algoritmos, relógio com saltos observáveis, análise teórica conservadora, exemplos, scripts Windows, testes e documentação. Todos os números e gráficos são derivados do resultado do motor. Não há serviço externo ou API paga.
 
@@ -33,6 +33,7 @@ São omitidos somente .venv, caches e saídas de execução geradas localmente.
 |-- .streamlit/
 |   `-- config.toml
 |-- README.md
+|-- COMO_RODAR.txt
 |-- PLANEJAMENTO.md
 |-- app.py
 |-- main.py
@@ -56,12 +57,12 @@ São omitidos somente .venv, caches e saídas de execução geradas localmente.
 |   |-- __init__.py
 |   |-- base.py
 |   |-- rate_monotonic.py
-|   |-- earliest_deadline_first.py
-|   `-- deadline_monotonic.py
+|   `-- earliest_deadline_first.py
 |-- visualization/
 |   |-- __init__.py
 |   |-- gantt.py
-|   `-- charts.py
+|   |-- charts.py
+|   `-- results_page.py
 |-- examples/
 |   |-- README.md
 |   |-- tarefas.csv
@@ -78,7 +79,6 @@ São omitidos somente .venv, caches e saídas de execução geradas localmente.
 |   |-- test_engine.py
 |   |-- test_rate_monotonic.py
 |   |-- test_earliest_deadline_first.py
-|   |-- test_deadline_monotonic.py
 |   |-- test_multiprocessor.py
 |   |-- test_metrics.py
 |   |-- test_validation.py
@@ -87,6 +87,8 @@ São omitidos somente .venv, caches e saídas de execução geradas localmente.
 |   |-- test_reference_model.py
 |   |-- test_visualization.py
 |   `-- test_app.py
+|-- output/pdf/
+|   `-- Guia_de_apresentacao_MATA82.pdf
 `-- docs/
     |-- ENUNCIADO.md
     |-- ARQUITETURA.md
@@ -95,7 +97,6 @@ São omitidos somente .venv, caches e saídas de execução geradas localmente.
     |-- GUIA_DO_CODIGO.md
     |-- GUIA_DE_APRESENTACAO.md
     |-- VALIDACAO_DOS_RESULTADOS.md
-    |-- RESUMO_PARA_CHATGPT.txt
     |-- resultado_testes.xml
     |-- verificacao_instalacao.log
     |-- verificacao_streamlit.log
@@ -162,7 +163,6 @@ Scheduler é uma classe abstrata em schedulers/base.py. select ordena jobs por p
 
 RM: (período, liberação, identificador_da_tarefa, número_do_job).
 EDF: (deadline_absoluto, liberação, identificador_da_tarefa, número_do_job).
-DM: (deadline_relativo, liberação, identificador_da_tarefa, número_do_job).
 
 O escalonamento é global: todos os jobs ativos compartilham a seleção. Jobs escolhidos que já executam mantêm suas CPUs. Os pendentes reservam a CPU anterior se livre; depois ocupam a menor CPU disponível. Uma migração é contada somente se um job que já executou passa a outra CPU. Não existe troca gratuita de CPU a cada evento sem necessidade. Custos de troca são zero.
 
@@ -180,7 +180,9 @@ O hiperperíodo usa math.lcm dos períodos. Um ciclo de liberações pode ser in
 
 10. INTERFACE E ENTRADA/SAÍDA
 
-app.py possui tabela editável, exemplos, importação, configurações, botões Executar simulação/Comparar algoritmos e abas de simulação, comparação e fundamentação. Exibe métricas, jobs, Gantt, registro filtrável, relógio e exportações. Carregar um exemplo aplica os metadados recommended. A interface avisa quando as entradas mudam após o resultado e orienta a ajustar um horizonte sem ativações; esse caso de ociosidade continua suportado no motor.
+app.py reúne a configuração, a tabela editável, o upload de CSV em Mais opções e os botões Executar simulação e Comparar algoritmos. A escolha em Caso de teste aplica os dados e parâmetros recomendados. A comparação roda RM e EDF com as mesmas tarefas, CPUs, horizonte e política de atrasos.
+
+visualization/results_page.py apresenta a tela de resultado. Os controles Início, Anterior, Próximo evento e Ir para o fim movem o cursor pelo Gantt de acordo com clock_times. Reproduzir 2,5 s avança um instante dessa lista a cada 2,5 segundos de tela, com os eventos simultâneos juntos. Pausar e os controles manuais interrompem a reprodução. Na comparação, Algoritmo em exibição alterna o resultado mostrado. Ver detalhes e exportação abre registros, instâncias, métricas e downloads. Voltar à configuração recupera as entradas usadas. O PDF em output/pdf/Guia_de_apresentacao_MATA82.pdf apresenta o fluxo e o roteiro.
 
 .streamlit/config.toml define tema claro azul e barra mínima, com gatherUsageStats=false para desativar coleta de estatísticas de uso.
 
@@ -192,13 +194,13 @@ main.py usa argparse: --input, --algorithm, --processors, --duration, --hyperper
 
 11. RESULTADOS REAIS DOS TESTES E DOS SCRIPTS
 
-Execução de 14/12/2026, 22:33 UTC-3, em Windows/Python 3.14.2:
-.venv\Scripts\python.exe -m pytest -v --junitxml=docs/resultado_testes.xml
-Resultado: 116 passed in 6.22s; zero falhas/erros/ignorados.
+Execução de 18/12/2026, 16:44 UTC-3, em Windows com Python 3.14.2.
+.venv\Scripts\python.exe -m pytest -q --junitxml=docs/resultado_testes.xml
+O terminal registrou 110 testes aprovados em 7,84 segundos. O JUnit registra 7,835 segundos de suíte e zero falhas, erros ou casos ignorados.
 
-O arquivo docs/resultado_testes.xml é o registro JUnit. Abrange as 22 categorias exigidas: heap, eventos simultâneos, três políticas, liberações/conclusões, preempção/retomada, deadline exato/perdido, ociosidade, CPUs, invariantes, métricas, MMC, inválidos, versões, sobreposição, encerramento, desempates e saltos grandes. Inclui AppTest e gráficos. Seis casos do oráculo conferem 180 cenários reproduzíveis com semente 8242, três algoritmos, duas políticas e uma a quatro CPUs.
+O JUnit está em docs/resultado_testes.xml. O conjunto cobre heap, eventos simultâneos, RM e EDF, liberações, conclusões, preempção, retomada, prazos, ociosidade, invariantes em múltiplas CPUs, métricas, MMC, entradas inválidas, versões, sobreposição, encerramento, desempates e saltos grandes. Inclui AppTest e verificações dos gráficos. Quatro casos parametrizados do oráculo conferem 120 execuções de cenário reproduzíveis com semente 8242, duas políticas de escalonamento, duas opções de atraso e uma a quatro CPUs.
 
-instalar.bat foi efetivamente executado via cmd no Windows com saída 0; o ensaio final verificou a .venv já existente, com log em docs/verificacao_instalacao.log. executar.bat também foi iniciado via cmd em 127.0.0.1:8512, modo headless; /_stcore/health respondeu HTTP 200 e 'ok'; / respondeu HTTP 200. O processo foi encerrado após o ensaio. Log em docs/verificacao_streamlit.log. pip check respondeu 'No broken requirements found'.
+Na validação inicial dos scripts, em 14/12/2026, instalar.bat foi executado via cmd no Windows com saída 0 e verificou a .venv existente. O log está em docs/verificacao_instalacao.log. executar.bat iniciou um servidor em 127.0.0.1:8512 em modo headless. Tanto /_stcore/health quanto / responderam HTTP 200. O processo foi encerrado após o ensaio. O log está em docs/verificacao_streamlit.log. pip check respondeu 'No broken requirements found'.
 
 O sandbox do Codex restringiu inicialmente sockets locais exigidos pelo asyncio/AppTest. A suíte completa foi executada com a permissão necessária para loopback. Isso não exige serviços externos para usar o projeto normalmente.
 
@@ -207,7 +209,7 @@ O sandbox do Codex restringiu inicialmente sockets locais exigidos pelo asyncio/
 Todos possuem contas e sequências manuais em examples/README.md.
 - Básico, H=12, uma CPU: 6 jobs concluídos, 0 perdas, 50% de ocupação, resposta média 1,5, espera média 0,5.
 - Preempção RM, H=8: B 0–2, A 2–3, B 3–6, A 6–7; uma preempção, antiga conclusão em 5 não visitada.
-- RM versus EDF, H=35, uma CPU: A(C=2,T=5), B(C=4,T=7), D=T; U=34/35. RM/DM perdem B-J1 em 7 e concluem em 8; EDF não perde prazo. Mesma ocupação de 34/35.
+- RM versus EDF, H=35, uma CPU, A(C=2,T=5), B(C=4,T=7), D=T e U=34/35. Em RM, B-J1 perde o prazo em 7 e conclui em 8. EDF atende todos os prazos avaliados. Os dois ocupam 34/35 do horizonte.
 - Sobrecarga RM, H=20: 9 ativados, 6 concluídos, 4 perdas, cumprimento de 5/9 e 100% de ocupação.
 - Multiprocessador RM, duas CPUs, H=12: 8 concluídos, 0 perdas, 75% de ocupação global.
 - Eventos discretos EDF, H=300000: 3 concluídos, 7 visitas, 10 eventos, salto máximo de 99999.

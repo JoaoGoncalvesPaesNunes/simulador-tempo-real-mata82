@@ -4,9 +4,9 @@ As sequências abaixo foram calculadas manualmente. Intervalos são `[início,fi
 
 | Arquivo | Algoritmo | CPUs | Horizonte | Resultado esperado |
 |---|---|---:|---:|---|
-| tarefas_basicas.json | RM, EDF ou DM | 1 | 12 | 6 jobs concluídos; nenhuma perda; ocupação 50% |
+| tarefas_basicas.json | RM ou EDF | 1 | 12 | 6 jobs concluídos, nenhuma perda e ocupação de 50% |
 | tarefas_preempcao.json | RM | 1 | 8 | 1 preempção; B retoma em 3; 3 jobs concluídos |
-| tarefas_rm_vs_edf.json | comparar | 1 | 35 | RM/DM: 1 perda; EDF: nenhuma perda |
+| tarefas_rm_vs_edf.json | comparar | 1 | 35 | Uma perda em RM e nenhuma em EDF |
 | tarefas_deadline_miss.json | RM | 1 | 20 | 9 jobs ativados; 6 concluídos; 4 perdas; ocupação 100% |
 | tarefas_multiprocessador.json | RM | 2 | 12 | 8 jobs concluídos; nenhuma perda; ocupação global 75% |
 | tarefas_eventos_discretos.json | EDF | 1 | 300000 | 3 jobs concluídos; somente 7 instantes visitados |
@@ -28,7 +28,7 @@ Em 2, A é liberada e tem período 4, menor que 20 de B. A antiga previsão de c
 
 `U = 2/5 + 4/7 = 34/35 < 1`. As tarefas são periódicas, independentes, preemptivas e têm deadlines implícitos em uma CPU; portanto o teste clássico de EDF se aplica. O limite suficiente de RM para duas tarefas é aproximadamente 0,8284; estar acima dele não seria, por si só, uma prova de falha. A sequência seguinte fornece o contraexemplo concreto para RM:
 
-RM: `A 0–2; B 2–5; A 5–7; B 7–8`. B-J1 tem deadline 7, mas conclui em 8. Continuando até 35, somente essa instância perde prazo. DM coincide com RM porque D=T.
+Em RM, o início do escalonamento é `A 0–2; B 2–5; A 5–7; B 7–8`. B-J1 tem deadline 7, mas conclui em 8. Continuando até 35, somente essa instância perde prazo.
 
 EDF: `A 0–2; B 2–6; A 6–8; B 8–12; A 12–14; B 14–15; A 15–17; B 17–20; A 20–22; B 22–26; A 26–28; B 28–32; A 32–34; ocioso 34–35`.
 

@@ -10,7 +10,7 @@ Duração sugerida: **12 a 15 minutos**, ajustável ao tempo disponível. Substi
 | Tempo | Responsável | Conteúdo |
 |---|---|---|
 | 0:00–1:00 | Integrante 1 | Enunciado, objetivo e definição de sistema em tempo real |
-| 1:00–2:30 | Integrante 1 | Tarefa versus job; C, T, D e O; RM, EDF e DM |
+| 1:00–2:30 | Integrante 1 | Tarefa e instância, parâmetros C, T, D e O, políticas RM e EDF |
 | 2:30–5:00 | Integrante 1 | Arquitetura, heap, avanço do relógio, simultaneidade e versões |
 | 5:00–7:00 | Integrante 2 | Interface, cenário básico e preempção |
 | 7:00–9:30 | Integrante 2 | Comparação RM/EDF e sobrecarga |
@@ -28,13 +28,13 @@ Mostrem o enunciado em [ENUNCIADO.md](ENUNCIADO.md) e identifiquem seus três po
 
 ## Explicação das políticas
 
-Usem duas tarefas simples para explicar prioridade fixa: período menor em RM e deadline relativo menor em DM. Em seguida, expliquem que EDF compara o deadline absoluto de cada job, calculado por `liberação + D`.
+Usem duas tarefas simples para explicar prioridade fixa em RM. A tarefa com menor período tem maior prioridade. Em EDF, a prioridade depende do deadline absoluto de cada job, calculado por `liberação + D`.
 
-Digam explicitamente que o mesmo motor executa as três políticas. Trocar uma política altera a ordenação dos jobs, não a maneira de avançar o relógio.
+As duas políticas usam a mesma fila de eventos e o mesmo relógio. Cada política define sua própria ordem de seleção dos jobs prontos.
 
 ## Demonstração do código
 
-Abram `simulator/engine.py`, `simulator/event_queue.py` e uma política em `schedulers/`.
+Abram `simulator/engine.py` e procurem `EVENTOS DISCRETOS` dentro de `SimulationEngine.run`. Deixem também `simulator/event_queue.py` e uma política em `schedulers/` disponíveis para mostrar a fila e a seleção de jobs.
 
 1. Mostrem a consulta ao menor instante válido na fila.
 2. Mostrem o cálculo de `delta` e a atualização do restante das CPUs.
@@ -63,13 +63,13 @@ Fala sugerida: “Cada barra é um intervalo de execução do motor. A aplicaç�
 
 Escolham **Preempção e retomada**, mantenham RM e cliquem em **Executar simulação**. Avancem até 2 para mostrar a preempção de B-J1 e até 3 para mostrar a retomada. Para filtrar essas ocorrências, ativem **Ver detalhes e exportação** e abram **Registro completo de eventos**. Mostrem que a conclusão antiga não encerra incorretamente o job.
 
-### 3. Comparação RM, EDF e DM
+### 3. Comparação entre RM e EDF
 
 Escolham **Diferença entre RM e EDF**, uma CPU, política de continuar e horizonte 35. Cliquem em **Comparar algoritmos**. Mostrem a tabela e usem **Algoritmo em exibição** para alternar entre RM e EDF. Em cada algoritmo, avancem até `t=5` para comparar o Gantt e os eventos do instante.
 
 No começo da execução de RM, A ocupa `[0,2)`, B ocupa `[2,5)` e A volta em `[5,7)`. B tem deadline 7 e ainda precisa de uma unidade; por isso perde o prazo. Em EDF, B tem deadline 7 e A-J2 tem deadline 10: B continua até 6 e A executa depois. A utilização `34/35` atende ao critério clássico de EDF para esse modelo.
 
-Digam: “Esses resultados pertencem ao mesmo conjunto e às mesmas configurações. RM e DM coincidem aqui porque D é igual a T. Nenhum algoritmo será declarado sempre melhor com base em um único exemplo.”
+“Com as mesmas tarefas, a decisão em `t=5` muda o resultado. RM interrompe B-J1 e perde seu prazo. EDF mantém B-J1 em execução e atende os prazos deste cenário.”
 
 ### 4. Sobrecarga e política de descarte
 
@@ -83,6 +83,8 @@ Escolham **Múltiplos processadores**, mantenham duas CPUs e executem. Mostrem b
 
 Escolham **Saltos do relógio** e executem com horizonte 300.000. No **Relógio de eventos**, cliquem duas vezes em **Próximo evento** para mostrar `0 → 1 → 100000`. Apontem o salto de 99.999 unidades, o cursor no Gantt e as sete visitas diante de 300.001 com passo de 1. Se forem mostrar o arquivo, ativem **Ver detalhes e exportação** e escolham **Relógio (CSV)** na aba **Exportação** de **Instâncias, métricas e exportação**.
 
+Para mostrar o controle automático, usem **Início** e **Reproduzir 2,5 s**. A cada 2,5 segundos, a tela mostra o próximo instante já registrado pelo motor. Usem **Pausar** para inspecionar os eventos da visita ou **Ir para o fim** para mostrar o encerramento.
+
 Fala sugerida: “O relógio passa diretamente de 1 para 100000. Não existem iterações para 2, 3 e assim por diante. Isso é verificado por um teste que confere a lista de instantes visitados.”
 
 ### 7. Validação e encerramento
@@ -95,7 +97,7 @@ Mostrem o comando `python -m pytest -v` executado no ambiente virtual e o regist
 Porque o estado só é atualizado nos instantes de eventos válidos. A execução entre eles é contabilizada pelo intervalo inteiro. Não há laço sobre todos os inteiros do horizonte.
 
 **Como o relógio avança e onde isso está implementado?**  
-O laço em `SimulationEngine.run`, em `simulator/engine.py`, consulta a fila, calcula a diferença temporal e atribui o próximo instante ao relógio. `EventQueue` organiza os eventos em `simulator/event_queue.py`.
+Procurem `EVENTOS DISCRETOS` dentro de `SimulationEngine.run` em `simulator/engine.py`. O laço consulta o próximo instante válido e chama `_advance_to`, que calcula a diferença e atualiza o relógio. `EventQueue` organiza os eventos em `simulator/event_queue.py`. A reprodução lê os instantes resultantes pelo índice em `clock_times`.
 
 **Qual a diferença entre tarefa e instância?**  
 A tarefa é a receita periódica. Um job é uma liberação concreta, com deadline absoluto, restante e estado independentes.
@@ -105,9 +107,6 @@ A tarefa é a receita periódica. Um job é uma liberação concreta, com deadli
 
 **Qual a diferença entre RM e EDF?**  
 RM ordena pelo período da tarefa, com prioridade fixa. EDF ordena pelo deadline absoluto do job, com prioridade dinâmica.
-
-**Qual a diferença entre RM e DM?**  
-RM compara períodos; DM compara deadlines relativos. Se D=T para todas as tarefas, suas prioridades principais coincidem.
 
 **Como ocorre uma preempção?**  
 Um novo evento muda o conjunto de maior prioridade. O motor atualiza o restante, fecha o segmento do job retirado, invalida sua conclusão prevista e entrega a CPU ao job escolhido. A retomada agenda uma nova conclusão com o restante atual.
